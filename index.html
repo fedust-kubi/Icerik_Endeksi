@@ -18,10 +18,11 @@
 
   <!-- Tailwind CSS & Inter Font -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tarayıcı İçi Ücretsiz OCR Motoru (API Anahtarı Gerektirmez) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
   <script>
     tailwind.config = {
       darkMode: 'media',
@@ -249,6 +250,17 @@
           </div>
           <div id="res-risk-summary" class="shrink-0 text-right">
             <!-- Dinamik katkı sayacı -->
+          </div>
+        </div>
+
+        <!-- 100g BESİN DEĞERLERİ TABLOSU ÖZETİ (FOTOĞRAFTAN VEYA BARKODDAN OKUNDUYSA) -->
+        <div id="res-nutrition-table-card" class="hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Okunan 100g Besin Değerleri</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">Otomatik Çıkarım</span>
+          </div>
+          <div id="res-nutrition-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+            <!-- Dinamik besin değerleri kutucukları -->
           </div>
         </div>
 
@@ -866,12 +878,23 @@
             return;
           }
 
+          const nutriments = p.nutriments ? {
+            energyKcal: p.nutriments['energy-kcal_100g'] ?? null,
+            fat: p.nutriments['fat_100g'] ?? null,
+            saturatedFat: p.nutriments['saturated-fat_100g'] ?? null,
+            sugars: p.nutriments['sugars_100g'] ?? null,
+            salt: p.nutriments['salt_100g'] ?? null,
+            protein: p.nutriments['proteins_100g'] ?? null,
+            fiber: p.nutriments['fiber_100g'] ?? null
+          } : null;
+
           const analysis = analyzeIngredientsLocally(ingredientsText, {
             productName,
             brand,
             barcode: cleanCode,
             source: 'Barkod (Open Food Facts)',
-            nutriScore
+            nutriScore,
+            nutrition: nutriments
           });
 
           setLoading(false);
@@ -890,10 +913,10 @@
 
     /**
      * ============================================================================
-     * 6. FOTOĞRAF İŞLEME & GEMINI VISION API İLE ETİKET OKUMA
+     * 6. FOTOĞRAF ÖN İŞLEME & TARAYICI İÇİ OCR (TESSERACT.JS — API ANAHTARSIZ)
      * ============================================================================
      */
-    function resizeImageToBase64(file, maxDim = 1280) {
+    function preprocessImageForOCR(file, maxDim = 1600) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -914,12 +937,24 @@
             canvas.height = height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, width, height);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-            resolve({
-              dataUrl,
-              base64: dataUrl.split(',')[1],
-              mimeType: 'image/jpeg'
-            });
+            const previewUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+            // OCR doğruluğunu artırmak için gri tonlama ve kontrast iyileştirme
+            const imgData = ctx.getImageData(0, 0, width, height);
+            const d = imgData.data;
+            const contrast = 1.28;
+            const intercept = 128 * (1 - contrast);
+            for (let i = 0; i < d.length; i += 4) {
+              const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const adjusted = Math.min(255, Math.max(0, gray * contrast + intercept));
+              d[i] = adjusted;
+              d[i + 1] = adjusted;
+              d[i + 2] = adjusted;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            const ocrDataUrl = canvas.toDataURL('image/png');
+
+            resolve({ previewUrl, ocrDataUrl });
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -929,99 +964,156 @@
       });
     }
 
+    function parseNutritionFromOcrText(rawText) {
+      const clean = rawText
+        .replace(/,/g, '.')
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+
+      const extractVal = (patterns) => {
+        for (const regex of patterns) {
+          const m = clean.match(regex);
+          if (m && m[1]) {
+            const val = parseFloat(m[1]);
+            if (!isNaN(val) && val >= 0 && val <= 1000) return val;
+          }
+        }
+        return null;
+      };
+
+      const energyKcal = extractVal([
+        /(?:enerji|energy)[^0-9]{0,25}(?:\d+\s*kj\s*\/?\s*)?(\d+(?:\.\d+)?)\s*kcal/i,
+        /(\d+(?:\.\d+)?)\s*kcal/i
+      ]);
+      const fat = extractVal([
+        /(?:yağ|yag|fat)(?!\s*asit)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+      ]);
+      const saturatedFat = extractVal([
+        /(?:doymuş\s*yağ|doymus\s*yag|saturated\s*fat)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+      ]);
+      const sugars = extractVal([
+        /(?:şekerler|sekerler|şeker|seker|sugars)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+      ]);
+      const salt = extractVal([
+        /(?:tuz|salt)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+      ]);
+      const protein = extractVal([
+        /(?:protein)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+      ]);
+      const fiber = extractVal([
+        /(?:lif|diyet\s*lifi|fiber|fibre)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+      ]);
+
+      const foundCount = [energyKcal, fat, saturatedFat, sugars, salt, protein, fiber].filter(v => v !== null).length;
+      if (foundCount === 0) return null;
+
+      return { energyKcal, fat, saturatedFat, sugars, salt, protein, fiber };
+    }
+
+    function calculateNutriScoreFromNutrition(nut) {
+      if (!nut) return null;
+      // En az enerji, doymuş yağ, şeker ve tuz okunmuşsa hesapla
+      if (nut.energyKcal === null || nut.saturatedFat === null || nut.sugars === null || nut.salt === null) {
+        return null;
+      }
+
+      const energyKj = nut.energyKcal * 4.184;
+      const getPts = (val, thresholds) => {
+        let pts = 0;
+        for (const t of thresholds) {
+          if (val > t) pts++;
+        }
+        return pts;
+      };
+
+      const nEnergy = getPts(energyKj, [335, 670, 1005, 1340, 1675, 2010, 2345, 2680, 3015, 3350]);
+      const nSatFat = getPts(nut.saturatedFat, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+      const nSugars = getPts(nut.sugars, [3.4, 6.8, 10, 13.5, 17, 20, 23.5, 27, 31, 34, 37, 40, 44, 48, 51]);
+      const nSalt = getPts(nut.salt, [0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0]);
+      const negativePts = nEnergy + nSatFat + nSugars + nSalt;
+
+      const pFiber = nut.fiber !== null ? getPts(nut.fiber, [3.0, 4.1, 5.2, 6.3, 7.4]) : 0;
+      const pProtein = nut.protein !== null ? getPts(nut.protein, [2.4, 4.8, 7.2, 9.6, 12, 14, 17]) : 0;
+      const positivePts = pFiber + pProtein;
+
+      const finalScore = negativePts - positivePts;
+      if (finalScore <= 0) return 'a';
+      if (finalScore <= 2) return 'b';
+      if (finalScore <= 10) return 'c';
+      if (finalScore <= 18) return 'd';
+      return 'e';
+    }
+
+    function extractIngredientsSection(rawText) {
+      const normalized = rawText.replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim();
+      // "İçindekiler:" başlığını bul ve sonrasını al
+      const startMatch = normalized.match(/(?:içindekiler|icindekiler|ingredients)\s*[:\-]?\s*(.+)/i);
+      let section = startMatch ? startMatch[1] : normalized;
+
+      // Besin değerleri veya alerjen/saklama uyarısı başlarsa orada kes
+      const stopMatch = section.match(/\b(?:besin\s*değerleri|besin\s*ogeleri|enerji\s*ve\s*besin|nutrition\s*facts|saklama\s*koşulları|serin\s*ve\s*kuru|parti\s*no|tett)\b/i);
+      if (stopMatch && stopMatch.index > 15) {
+        section = section.slice(0, stopMatch.index).trim();
+      }
+      return section;
+    }
+
     async function handleLabelImageUpload(file) {
       if (!file) return;
       try {
-        const { dataUrl, base64, mimeType } = await resizeImageToBase64(file);
+        const { previewUrl, ocrDataUrl } = await preprocessImageForOCR(file);
         const previewBox = document.getElementById('photo-preview-box');
         const previewImg = document.getElementById('photo-preview-img');
-        previewImg.src = dataUrl;
+        previewImg.src = previewUrl;
         previewBox.classList.remove('hidden');
 
-        setLoading(true, 'Etiket fotoğrafı okunuyor ve katkı maddeleri ayrıştırılıyor...');
+        if (typeof Tesseract === 'undefined') {
+          throw new Error('OCR kütüphanesi yüklenemedi.');
+        }
 
-        const apiKey = '';
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+        setLoading(true, 'Fotoğraftaki yazılar okunuyor (Türkçe + İngilizce OCR)...');
 
-        const prompt = `Sen bir gıda etiketi ve mevzuat uzmanısın. Bu fotoğraftaki gıda etiketinin "İçindekiler" kısmını ve varsa 100g besin değerlerini oku.
-Sadece aşağıdaki JSON formatında geçerli bir yanıt döndür (markdown kullanma):
-{
-  "productName": "Etikette görünüyorsa ürün adı, yoksa Etiket Fotoğrafı Analizi",
-  "ingredientsText": "Fotoğraftan okunan tam içindekiler metni (Türkçe)",
-  "nutriScore": "100g tablosu net okunuyorsa tahmini a, b, c, d veya e harfi; okunmuyorsa null",
-  "extraAdditives": [
-    {
-      "displayName": "Madde Adı (varsa E-kodu)",
-      "category": "preservatives | sweeteners | emulsifiers | colors_acids | other_chem",
-      "reason": "Neden kullanıldığını anlatan 3-6 kelimelik Türkçe açıklama",
-      "euStatus": "AB mevzuat statüsü (örn: AB'de İzinli / GMP)",
-      "euLimit": "Bilinen EFSA ADI (mg/kg/gün) veya kategori limiti; yoksa Ambalajda miktar belirtilmemiş notu"
-    }
-  ]
-}`;
-
-        const payload = {
-          contents: [{
-            role: 'user',
-            parts: [
-              { text: prompt },
-              { inlineData: { mimeType, data: base64 } }
-            ]
-          }],
-          generationConfig: {
-            responseMimeType: 'application/json'
+        const worker = await Tesseract.createWorker(['tur', 'eng'], 1, {
+          logger: (m) => {
+            if (m.status === 'recognizing text') {
+              const pct = Math.round((m.progress || 0) * 100);
+              document.getElementById('loading-text').textContent = `Etiket metni çözülüyor... %${pct}`;
+            }
           }
-        };
+        });
 
-        let response = null;
-        const delays = [1000, 2000, 4000];
-        for (let attempt = 0; attempt <= delays.length; attempt++) {
-          response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (response.ok || attempt === delays.length) break;
-          await new Promise(r => setTimeout(r, delays[attempt]));
+        const { data: { text: fullOcrText } } = await worker.recognize(ocrDataUrl);
+        await worker.terminate();
+
+        if (!fullOcrText || fullOcrText.trim().length < 5) {
+          throw new Error('Fotoğrafta okunabilir metin bulunamadı.');
         }
 
-        if (!response || !response.ok) {
-          throw new Error('Görsel okuma servisine şu an ulaşılamadı.');
-        }
+        const extractedIngredients = extractIngredientsSection(fullOcrText);
+        const parsedNutrition = parseNutritionFromOcrText(fullOcrText);
+        const calculatedNutriScore = calculateNutriScoreFromNutrition(parsedNutrition);
 
-        const result = await response.json();
-        const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawJsonText) {
-          throw new Error('Etiketten metin çıkarılamadı.');
-        }
-
-        const parsed = JSON.parse(rawJsonText);
-        const extractedText = parsed.ingredientsText || '';
-        document.getElementById('textarea-ingredients').value = extractedText;
-
-        const validNutri = parsed.nutriScore && ['a', 'b', 'c', 'd', 'e'].includes(String(parsed.nutriScore).toLowerCase())
-          ? String(parsed.nutriScore).toLowerCase()
-          : null;
+        document.getElementById('textarea-ingredients').value = extractedIngredients;
 
         const analysis = analyzeIngredientsLocally(
-          extractedText,
+          extractedIngredients,
           {
-            productName: parsed.productName || 'Etiket Fotoğrafı Analizi',
-            brand: 'Kamera / Etiket Taraması',
+            productName: 'Etiket Fotoğrafı Analizi',
+            brand: parsedNutrition ? 'Kamera OCR + Besin Tablosu' : 'Kamera OCR Taraması',
             barcode: '',
             source: 'Etiket Fotoğrafı',
-            nutriScore: validNutri
-          },
-          Array.isArray(parsed.extraAdditives) ? parsed.extraAdditives : []
+            nutriScore: calculatedNutriScore,
+            nutrition: parsedNutrition
+          }
         );
 
         setLoading(false);
         renderResult(analysis);
         saveToHistory(analysis);
-        showToast('Etiket başarıyla analiz edildi!', 'success');
+        showToast('Etiket fotoğrafı başarıyla okundu ve analiz edildi!', 'success');
       } catch (err) {
         setLoading(false);
-        showToast('Fotoğraf otomatik okunamadı. İçindekiler metnini aşağıya yazıp analiz edebilirsiniz.', 'warn');
+        showToast('Fotoğraftaki yazı net okunamadı. Daha yakından, düz ışıkta tekrar çekebilir veya metni düzeltebilirsiniz.', 'warn');
       }
     }
 
@@ -1112,6 +1204,7 @@ Sadece aşağıdaki JSON formatında geçerli bir yanıt döndür (markdown kull
         barcode: meta.barcode || '',
         source: meta.source || 'Manuel Metin',
         nutriScore: meta.nutriScore || null,
+        nutrition: meta.nutrition || null,
         ingredientsText: ingredientsText.trim(),
         additives: matchedItems,
         naturalIngredients: matchedNatural
@@ -1151,6 +1244,30 @@ Sadece aşağıdaki JSON formatında geçerli bir yanıt döndür (markdown kull
         riskSummary.innerHTML = `<span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Temiz İçerik (${naturalList.length} Doğal)</span>`;
       } else {
         riskSummary.innerHTML = `<span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">${totalAdditives} Katkı • ${naturalList.length} Doğal</span>`;
+      }
+
+      // 100g BESİN DEĞERLERİ TABLOSU KARTI
+      const nutCard = document.getElementById('res-nutrition-table-card');
+      const nutGrid = document.getElementById('res-nutrition-grid');
+      if (data.nutrition) {
+        const n = data.nutrition;
+        const cells = [
+          { label: 'Enerji', val: n.energyKcal !== null ? `${Math.round(n.energyKcal)} kcal` : '-' },
+          { label: 'Yağ', val: n.fat !== null ? `${n.fat} g` : '-' },
+          { label: 'Doymuş Yağ', val: n.saturatedFat !== null ? `${n.saturatedFat} g` : '-', warn: n.saturatedFat !== null && n.saturatedFat >= 5 },
+          { label: 'Şeker', val: n.sugars !== null ? `${n.sugars} g` : '-', warn: n.sugars !== null && n.sugars >= 15 },
+          { label: 'Protein', val: n.protein !== null ? `${n.protein} g` : '-' },
+          { label: 'Tuz', val: n.salt !== null ? `${n.salt} g` : '-', warn: n.salt !== null && n.salt >= 1.5 }
+        ];
+        nutGrid.innerHTML = cells.map(c => `
+          <div class="rounded-xl p-2 ${c.warn ? 'bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800' : 'bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60'}">
+            <div class="text-[10px] text-slate-500 dark:text-slate-400">${c.label}</div>
+            <div class="text-xs font-extrabold mt-0.5 ${c.warn ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'}">${c.val}</div>
+          </div>
+        `).join('');
+        nutCard.classList.remove('hidden');
+      } else {
+        nutCard.classList.add('hidden');
       }
 
       // ÖZEL PALM YAĞI / HİDROJENİZE YAĞ UYARI BANNER'I KONTROLÜ
