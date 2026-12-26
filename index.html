@@ -1166,21 +1166,37 @@
 
     /**
      * ============================================================================
-     * 7. YEREL KATKI & EFSA / AB LİMİT EŞLEŞTİRME MOTORU
+     * 7. YEREL KATKI & EFSA / AB LİMİT EŞLEŞTİRME MOTORU (OCR HATA TOLERANSLI)
      * ============================================================================
      */
+    function normalizeForOcrMatch(str) {
+      return (str || '')
+        .toLowerCase()
+        .replace(/ı/g, 'i')
+        .replace(/İ/g, 'i')
+        .replace(/ş/g, 's')
+        .replace(/ğ/g, 'g')
+        .replace(/ü/g, 'u')
+        .replace(/ö/g, 'o')
+        .replace(/ç/g, 'c')
+        .replace(/rn/g, 'm')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
     function analyzeIngredientsLocally(ingredientsText, meta, aiExtras = []) {
-      const normalized = (ingredientsText || '').toLowerCase();
+      const normalized = normalizeForOcrMatch(ingredientsText);
       const matchedItems = [];
       const matchedNatural = [];
       const seenCodes = new Set();
       const seenNatural = new Set();
 
-      // 0. Doğal ve Olumlu İçerikleri Eşleştir (Yeşil Bar)
+      // 0. Doğal ve Olumlu İçerikleri Eşleştir (Yeşil Bar - OCR Toleranslı)
       for (const nat of NATURAL_INGREDIENTS_DB) {
         const isFound = nat.names.some(alias => {
-          const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const regex = new RegExp(`(^|[^a-zçğıöşü0-9])${escaped}([^a-zçğıöşü0-9]|$)`, 'i');
+          const normAlias = normalizeForOcrMatch(alias);
+          const escaped = normAlias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i');
           return regex.test(normalized);
         });
         if (isFound && !seenNatural.has(nat.id)) {
@@ -1189,11 +1205,12 @@
         }
       }
 
-      // 1. Dahili EFSA / AB Sözlüğünden Eşleştir
+      // 1. Dahili EFSA / AB Sözlüğünden Eşleştir (OCR Toleranslı)
       for (const item of EU_ADDITIVES_DB) {
         const isFound = item.names.some(alias => {
-          const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const regex = new RegExp(`(^|[^a-zçğıöşü0-9])${escaped}([^a-zçğıöşü0-9]|$)`, 'i');
+          const normAlias = normalizeForOcrMatch(alias);
+          const escaped = normAlias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i');
           return regex.test(normalized);
         });
 
