@@ -1180,6 +1180,11 @@
         .replace(/ö/g, 'o')
         .replace(/ç/g, 'c')
         .replace(/rn/g, 'm')
+        // OCR'ın E-kodlarındaki 0/O ve 1/I/l karışıklıklarını düzelt (Örn: E3O1, E30I, E25O -> e301, e250)
+        .replace(/\be[\s-]?([0-9oil]{3,4})([a-z]?)\b/gi, (_, digits, suffix) => {
+          const fixedDigits = digits.replace(/o/gi, '0').replace(/[il]/gi, '1');
+          return 'e' + fixedDigits + (suffix || '');
+        })
         .replace(/\s+/g, ' ')
         .trim();
     }
