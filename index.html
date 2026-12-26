@@ -151,7 +151,7 @@
 
         <!-- Manuel Barkod Girişi -->
         <form id="form-manual-barcode" class="flex gap-2">
-          <input id="input-barcode" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Örn: 8690504065104 veya 5449000000996" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="input-barcode" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Örn: 8681594301548 veya 5449000000996" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           <button type="submit" class="rounded-xl bg-slate-900 dark:bg-emerald-600 hover:opacity-90 text-white font-semibold text-sm px-4 py-2.5 transition">
             Sorgula
           </button>
@@ -216,11 +216,11 @@
           <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">Tek dokunuş</span>
         </div>
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-demo="sucuk" class="demo-btn shrink-0 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/50 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 transition">
+            🥩 Fermente Dana Sucuk
+          </button>
           <button type="button" data-demo="snack" class="demo-btn shrink-0 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/50 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 transition">
             🍫 Paketli Kakaolu Kek
-          </button>
-          <button type="button" data-demo="drink" class="demo-btn shrink-0 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/50 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 transition">
-            🥤 Şekersiz Gazlı İçecek
           </button>
           <button type="button" data-demo="clean" class="demo-btn shrink-0 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/50 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 transition">
             🌾 Sade Yulaf &amp; Fındık Bar
@@ -441,12 +441,6 @@
      * ============================================================================
      * 2. EFSA / AB KATKI MADDELERİ REFERANS SÖZLÜĞÜ
      * ============================================================================
-     * Kategoriler:
-     * - preservatives: Koruyucular
-     * - sweeteners: Tatlandırıcılar & Şeker Türevleri
-     * - emulsifiers: Emülgatörler, Kıvam Arttırıcılar & Yağlar
-     * - colors_acids: Renklendiriciler, Aroma Vericiler & Asitlik Düzenleyiciler
-     * - other_chem: Diğer Kimyasal / İşlenmiş Bileşenler
      */
     const EU_ADDITIVES_DB = [
       {
@@ -473,7 +467,7 @@
         displayName: 'Sodyum Nitrit (E250)',
         category: 'preservatives',
         reason: 'İşlenmiş ette botulizmi önlemek ve renk vermek için',
-        euStatus: "AB'de Kısıtlı (2023 Güncel SıkıLimitler)",
+        euStatus: "AB'de Kısıtlı (Güncel Sıkı Limitler)",
         euLimit: 'EFSA ADI: 0.07 mg/kg vücut ağırlığı/gün. İşlenmiş et ürünlerinde yeni AB limiti 80 mg/kg (eklenen) seviyesine düşürülmüştür.'
       },
       {
@@ -486,13 +480,31 @@
         euLimit: 'EFSA ADI: 0.7 mg/kg vücut ağırlığı/gün. 10 mg/kg üzerindeki miktarlarda etikette alerjen vurgusu zorunludur.'
       },
       {
+        code: 'E301',
+        names: ['e301', 'e 301', 'sodyum askorbat', 'sodium ascorbate', 'antioksidan madde (e301)'],
+        displayName: 'Sodyum Askorbat (E301)',
+        category: 'colors_acids',
+        reason: 'Oksidasyonu önlemek ve et rengini korumak için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA sayısal ADI sınırı belirlememiştir (C vitamini tuzu). İyi üretim uygulamaları (GMP) kapsamında serbesttir.'
+      },
+      {
+        code: 'E300',
+        names: ['e300', 'e 300', 'askorbik asit', 'ascorbic acid'],
+        displayName: 'Askorbik Asit (E300)',
+        category: 'colors_acids',
+        reason: 'Antioksidan koruma ve renk stabilitesi için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA sayısal ADI sınırı belirlememiştir (GMP).'
+      },
+      {
         code: 'E950',
         names: ['e950', 'e 950', 'asesülfam k', 'asesülfam potasyum', 'acesulfame k'],
         displayName: 'Asesülfam K (E950)',
         category: 'sweeteners',
         reason: 'Kalorisiz yoğun tatlılık sağlamak için',
         euStatus: "AB'de İzinli (Kategori Bazlı Maksimum Limit)",
-        euLimit: 'EFSA ADI: 15 mg/kg vücut ağırlığı/gün (2025 revizyonuyla değerlendirildi). İçeceklerde maks. 350 mg/L.'
+        euLimit: 'EFSA ADI: 15 mg/kg vücut ağırlığı/gün. İçeceklerde maks. 350 mg/L.'
       },
       {
         code: 'E951',
@@ -609,9 +621,9 @@
         names: ['e450', 'e 450', 'difosfatlar', 'sodyum asit pirofosfat', 'disodyum difosfat'],
         displayName: 'Difosfatlar (E450)',
         category: 'other_chem',
-        reason: 'Kabartma ajanı ve nem tutucu olarak',
+        reason: 'Kabartma ajanı, su tutucu ve stabilizör olarak',
         euStatus: "AB'de İzinli (Grup Fosfat Limitli)",
-        euLimit: 'EFSA Toplam Fosfat Grup ADI: 40 mg/kg vücut ağırlığı/gün (fosfor cinsinden). Fırıncılık ürünlerinde maks. 20.000 mg/kg.'
+        euLimit: 'EFSA Toplam Fosfat Grup ADI: 40 mg/kg vücut ağırlığı/gün (fosfor cinsinden). İşlenmiş ette maks. 5000 mg/kg.'
       },
       {
         code: 'E452',
@@ -678,8 +690,8 @@
       },
       {
         id: 'NAT-SPICE',
-        names: ['tarçın', 'zerdeçal', 'zencefil', 'kakule', 'karabiber', 'kekik', 'biberiye', 'doğal vanilya'],
-        displayName: 'Doğal Baharat & Bitki Özleri',
+        names: ['tarçın', 'zerdeçal', 'zencefil', 'kakule', 'karabiber', 'kekik', 'biberiye', 'doğal vanilya', 'baharat karışımı', 'sarımsak', 'kimyon', 'kırmızı biber'],
+        displayName: 'Doğal Baharat, Sarımsak & Bitki Özleri',
         benefit: 'Yapay aroma yerine doğal antioksidan bileşenler'
       },
       {
@@ -695,8 +707,8 @@
       { id: 'preservatives', title: 'Koruyucular', icon: '🛡️', desc: 'Raf ömrünü uzatan antimikrobiyal maddeler', barColor: 'bg-rose-500' },
       { id: 'sweeteners', title: 'Tatlandırıcılar & Şeker Şurupları', icon: '🧪', desc: 'Yapay tatlandırıcılar ve rafine şuruplar', barColor: 'bg-amber-500' },
       { id: 'emulsifiers', title: 'Emülgatörler & Rafine Yağlar', icon: '💧', desc: 'Palm/hidrojenize yağlar, kıvam ve doku katkıları', barColor: 'bg-orange-500' },
-      { id: 'colors_acids', title: 'Renklendiriciler & Asit Düzenleyiciler', icon: '🎨', desc: 'Renk ve pH dengeleyici katkı maddeleri', barColor: 'bg-yellow-500' },
-      { id: 'other_chem', title: 'Aroma Vericiler & Diğer Kimyasallar', icon: '⚗️', desc: 'Aromalar, fosfatlar, lezzet arttırıcı ve kabartıcılar', barColor: 'bg-purple-500' }
+      { id: 'colors_acids', title: 'Renklendiriciler, Antioksidan & Asit Düzenleyiciler', icon: '🎨', desc: 'Renk, antioksidan ve pH dengeleyici katkılar', barColor: 'bg-yellow-500' },
+      { id: 'other_chem', title: 'Aroma Vericiler, Fosfatlar & Diğer Kimyasallar', icon: '⚗️', desc: 'Aromalar, fosfatlar, lezzet arttırıcı ve kabartıcılar', barColor: 'bg-purple-500' }
     ];
 
     /**
@@ -705,6 +717,15 @@
      * ============================================================================
      */
     const DEMO_PRODUCTS = {
+      sucuk: {
+        productName: 'Gold Fermente Dana Sucuk (Örnek Etiket)',
+        brand: 'Beşler',
+        barcode: '8681594301548',
+        source: 'Demo Ürün',
+        nutriScore: 'e',
+        nutrition: { energyKcal: 432, fat: 40, saturatedFat: 18, sugars: 0, salt: 2, protein: 16, fiber: 0 },
+        ingredientsText: 'Dana eti, sığır yağı, tuz, baharat karışımı, sarımsak, stabilizör (E450, E452), antioksidan madde (E301), koruyucu madde (E250).'
+      },
       snack: {
         productName: 'Kakaolu Kremalı Dolgulu Kek (Demo)',
         brand: 'Örnek Atıştırmalık',
@@ -712,14 +733,6 @@
         source: 'Demo Ürün',
         nutriScore: 'e',
         ingredientsText: 'Buğday unu, şeker, glikoz-fruktoz şurubu, bitkisel yağ (palm yağı), yumurta, kakao tozu (%4), nem verici (gliserol), emülgatörler (yağ asitlerinin mono ve digliseritleri E471, soya lesitini E322), kabartıcılar (disodyum difosfat E450, sodyum bikarbonat E500), koruyucu (potasyum sorbat E202), tuz, aroma vericiler, asitlik düzenleyici (sitrik asit E330).'
-      },
-      drink: {
-        productName: 'Kola Aromalı Şekersiz Gazlı İçecek (Demo)',
-        brand: 'Örnek İçecek',
-        barcode: '5449000000996',
-        source: 'Demo Ürün',
-        nutriScore: 'b',
-        ingredientsText: 'Su, karbondioksit, renklendirici (amonyum sülfit karamel E150d), asitlik düzenleyici (fosforik asit, sitrik asit E330), tatlandırıcılar (asesülfam K E950, aspartam E951, sukraloz E955), koruyucu (sodyum benzoat E211), doğal aroma vericiler, kafein.'
       },
       clean: {
         productName: 'Kavrulmuş Fındıklı & Hurmalı Yulaf Bar (Demo)',
@@ -801,7 +814,6 @@
         wrapper.classList.remove('hidden');
         label.textContent = 'Kamerayı Kapat';
 
-        // Tarayıcıda yerleşik BarcodeDetector varsa otomatik tara
         if ('BarcodeDetector' in window) {
           const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
           document.getElementById('barcode-cam-status').textContent = 'Barkod aranıyor... Çerçeveye yaklaştırın';
@@ -822,7 +834,6 @@
             }
           }, 450);
         } else {
-          // iOS Safari'nin bazı sürümlerinde BarcodeDetector kısıtlı olabilir
           document.getElementById('barcode-cam-status').textContent = 'iOS Safari otomatik barkod algılamayı kısıtlıyor; numarayı aşağıya yazabilirsiniz.';
         }
       } catch (err) {
@@ -913,10 +924,10 @@
 
     /**
      * ============================================================================
-     * 6. FOTOĞRAF ÖN İŞLEME & TARAYICI İÇİ OCR (TESSERACT.JS — API ANAHTARSIZ)
+     * 6. FOTOĞRAF ÖN İŞLEME & TARAYICI İÇİ OCR (KOYU ZEMİN DESTEKLİ)
      * ============================================================================
      */
-    function preprocessImageForOCR(file, maxDim = 1600) {
+    function preprocessImageForOCR(file, maxDim = 1800) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -939,13 +950,29 @@
             ctx.drawImage(img, 0, 0, width, height);
             const previewUrl = canvas.toDataURL('image/jpeg', 0.85);
 
-            // OCR doğruluğunu artırmak için gri tonlama ve kontrast iyileştirme
+            // Alt yarının ortalama parlaklığını ölç (koyu zemin üstü beyaz yazı tespiti için)
             const imgData = ctx.getImageData(0, 0, width, height);
             const d = imgData.data;
-            const contrast = 1.28;
+            let lumSum = 0;
+            let sampleCount = 0;
+            const startY = Math.floor(height * 0.45);
+            for (let y = startY; y < height; y += 2) {
+              for (let x = 0; x < width; x += 2) {
+                const idx = (y * width + x) * 4;
+                lumSum += 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+                sampleCount++;
+              }
+            }
+            const avgLum = sampleCount > 0 ? lumSum / sampleCount : 128;
+            const isDarkBackground = avgLum < 115;
+
+            const contrast = 1.35;
             const intercept = 128 * (1 - contrast);
             for (let i = 0; i < d.length; i += 4) {
-              const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              let gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              if (isDarkBackground) {
+                gray = 255 - gray; // Koyu ambalaj üstü beyaz yazıyı beyaz zemin üstü siyah yazıya çevir
+              }
               const adjusted = Math.min(255, Math.max(0, gray * contrast + intercept));
               d[i] = adjusted;
               d[i + 1] = adjusted;
@@ -981,8 +1008,25 @@
         return null;
       };
 
+      // 1) Önce yatay tablo satırını yakalamayı dene:
+      // Örn: "1809/432 40 18 2 0 16 2" (Enerji kJ/kcal | Yağ | Doymuş Yağ | Karbonhidrat | Şekerler | Protein | Tuz)
+      const tableRowMatch = clean.match(/(\d{3,4})\s*[\/|]\s*(\d{2,3})\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)/);
+      if (tableRowMatch) {
+        return {
+          energyKcal: parseFloat(tableRowMatch[2]),
+          fat: parseFloat(tableRowMatch[3]),
+          saturatedFat: parseFloat(tableRowMatch[4]),
+          sugars: parseFloat(tableRowMatch[6]),
+          protein: parseFloat(tableRowMatch[7]),
+          salt: parseFloat(tableRowMatch[8]),
+          fiber: null
+        };
+      }
+
+      // 2) Alternatif: Satır bazlı metin eşleştirme
       const energyKcal = extractVal([
         /(?:enerji|energy)[^0-9]{0,25}(?:\d+\s*kj\s*\/?\s*)?(\d+(?:\.\d+)?)\s*kcal/i,
+        /\d{3,4}\s*\/\s*(\d{2,3})\b/,
         /(\d+(?:\.\d+)?)\s*kcal/i
       ]);
       const fat = extractVal([
@@ -1012,7 +1056,6 @@
 
     function calculateNutriScoreFromNutrition(nut) {
       if (!nut) return null;
-      // En az enerji, doymuş yağ, şeker ve tuz okunmuşsa hesapla
       if (nut.energyKcal === null || nut.saturatedFat === null || nut.sugars === null || nut.salt === null) {
         return null;
       }
@@ -1046,13 +1089,11 @@
 
     function extractIngredientsSection(rawText) {
       const normalized = rawText.replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim();
-      // "İçindekiler:" başlığını bul ve sonrasını al
       const startMatch = normalized.match(/(?:içindekiler|icindekiler|ingredients)\s*[:\-]?\s*(.+)/i);
       let section = startMatch ? startMatch[1] : normalized;
 
-      // Besin değerleri veya alerjen/saklama uyarısı başlarsa orada kes
-      const stopMatch = section.match(/\b(?:besin\s*değerleri|besin\s*ogeleri|enerji\s*ve\s*besin|nutrition\s*facts|saklama\s*koşulları|serin\s*ve\s*kuru|parti\s*no|tett)\b/i);
-      if (stopMatch && stopMatch.index > 15) {
+      const stopMatch = section.match(/\b(?:besin\s*değerleri|besin\s*ogeleri|enerji\s*ve\s*besin|nutrition\s*facts|saklama\s*koşulları|saklama\s*kosullari|buzdolabında|serin\s*ve\s*kuru|parti\s*no|tett)\b/i);
+      if (stopMatch && stopMatch.index > 12) {
         section = section.slice(0, stopMatch.index).trim();
       }
       return section;
@@ -1145,7 +1186,6 @@
       // 1. Dahili EFSA / AB Sözlüğünden Eşleştir
       for (const item of EU_ADDITIVES_DB) {
         const isFound = item.names.some(alias => {
-          // Kelime sınırı veya E-kodu eşleşmesi
           const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           const regex = new RegExp(`(^|[^a-zçğıöşü0-9])${escaped}([^a-zçğıöşü0-9]|$)`, 'i');
           return regex.test(normalized);
@@ -1164,7 +1204,6 @@
         const rawCode = 'E' + match[1].toUpperCase();
         if (!seenCodes.has(rawCode) && !seenCodes.has(rawCode.slice(0, 4))) {
           seenCodes.add(rawCode);
-          // AI ekstra listesinden detay varsa al, yoksa standart bilinmeyen E-kodu kartı oluştur
           const aiMatch = aiExtras.find(x => (x.displayName || '').toUpperCase().includes(rawCode));
           matchedItems.push({
             code: rawCode,
@@ -1177,7 +1216,7 @@
         }
       }
 
-      // 3. AI tarafından bulunan ve sözlükte olmayan ekstra kimyasal/katkıları ekle
+      // 3. Ekstra bileşenleri ekle
       for (const extra of aiExtras) {
         const nameKey = (extra.displayName || '').toLowerCase();
         if (!nameKey) continue;
@@ -1276,7 +1315,6 @@
       const criticalFats = data.additives.filter(a =>
         a.isCriticalFat || /palm|hurma yağı|hidrojen|kokolin|trans yağ/i.test(a.displayName)
       );
-      // Ayrıca doğrudan metinde geçip sözlüğe takılmamış palm/hidrojenize ifadeleri kontrol et
       const rawFatMatches = (data.ingredientsText || '').match(/(palm\s*yağı|hurma\s*yağı|palm\s*olein|palm\s*stearin|tam\s*hidrojenize[^,.)]*|hidrojene\s*bitkisel\s*yağ|kokolin)/gi) || [];
 
       if (criticalFats.length > 0 || rawFatMatches.length > 0) {
@@ -1323,7 +1361,6 @@
       // 2. BÖLÜM: DOĞAL (YEŞİL BAR) & KATKI KATEGORİ KARTLARI (TIKLANABİLİR AKORDEON)
       const catListEl = document.getElementById('res-categories-list');
       catListEl.innerHTML = CATEGORY_META.map((cat) => {
-        // Yeşil "Doğal & Faydalı İçerikler" Kategorisi
         if (cat.isPositive) {
           const hasNatural = naturalList.length > 0;
           const natItemsHtml = hasNatural
@@ -1373,7 +1410,6 @@
           `;
         }
 
-        // Katkı & Kimyasal Kategorileri
         const items = data.additives.filter(a => a.category === cat.id);
         const hasItems = items.length > 0;
 
@@ -1451,7 +1487,6 @@
         `).join('');
       }
 
-      // Sonuca yumuşak kaydır
       container.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
@@ -1471,7 +1506,6 @@
     function saveToHistory(analysis) {
       try {
         const list = getHistory();
-        // Aynı ürün varsa en üste taşı
         const filtered = list.filter(item => item.productName !== analysis.productName || item.ingredientsText !== analysis.ingredientsText);
         filtered.unshift(analysis);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered.slice(0, 30)));
@@ -1577,11 +1611,9 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      // Mod geçişleri
       document.getElementById('btn-mode-barcode').addEventListener('click', () => switchInputMode('barcode'));
       document.getElementById('btn-mode-photo').addEventListener('click', () => switchInputMode('photo'));
 
-      // Barkod kamera ve manuel form
       document.getElementById('btn-toggle-barcode-cam').addEventListener('click', toggleBarcodeCamera);
       document.getElementById('form-manual-barcode').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1589,7 +1621,6 @@
         fetchOpenFoodFacts(document.getElementById('input-barcode').value);
       });
 
-      // Etiket fotoğrafı seçimi (Kamera & Galeri)
       document.getElementById('input-camera-capture').addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) handleLabelImageUpload(e.target.files[0]);
       });
@@ -1597,7 +1628,6 @@
         if (e.target.files && e.target.files[0]) handleLabelImageUpload(e.target.files[0]);
       });
 
-      // Metin temizle ve manuel analiz et
       document.getElementById('btn-clear-text').addEventListener('click', () => {
         document.getElementById('textarea-ingredients').value = '';
         document.getElementById('photo-preview-box').classList.add('hidden');
@@ -1619,7 +1649,6 @@
         saveToHistory(analysis);
       });
 
-      // Demo ürün butonları
       document.querySelectorAll('.demo-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const key = btn.getAttribute('data-demo');
@@ -1632,18 +1661,15 @@
         });
       });
 
-      // Alt navigasyon
       document.getElementById('nav-scan').addEventListener('click', () => switchTab('scan'));
       document.getElementById('nav-history').addEventListener('click', () => switchTab('history'));
 
-      // Geçmişi temizle
       document.getElementById('btn-clear-history').addEventListener('click', () => {
         localStorage.removeItem(STORAGE_KEY);
         updateHistoryUI();
         showToast('Tarama geçmişi temizlendi.', 'info');
       });
 
-      // iOS kurulum modalı
       const iosModal = document.getElementById('modal-ios');
       document.getElementById('btn-ios-help').addEventListener('click', () => iosModal.classList.remove('hidden'));
       document.getElementById('btn-close-ios-modal').addEventListener('click', () => iosModal.classList.add('hidden'));
