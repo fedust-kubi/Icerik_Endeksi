@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>İçerikAnaliz — Gıda & Katkı Maddesi Tarayıcı</title>
+
+  <!-- iOS Safari PWA Meta Etiketleri -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="İçerikAnaliz" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+
+  <!-- Dinamik PWA Manifest & İkon -->
+  <link id="pwa-manifest" rel="manifest" href="" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+
+  <!-- Tailwind CSS & Inter Font -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'media',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* iOS Safe Area ve Mobil Akıcılık İyileştirmeleri */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 5rem);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bottom-nav-safe {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    @keyframes scanline {
+      0% { transform: translateY(0%); opacity: 0.2; }
+      50% { transform: translateY(100%); opacity: 0.9; }
+      100% { transform: translateY(0%); opacity: 0.2; }
+    }
+    .animate-scanline {
+      animation: scanline 2.4s ease-in-out infinite;
+    }
+    /* Kaydırma çubuğunu gizle ama kaydırmaya izin ver */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- Üst Başlık (Header) -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+            <path d="M7 12h10" /><path d="M12 7v10" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight leading-tight">İçerikAnaliz</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">Katkı, EFSA Limit &amp; Nutri-Score</p>
+        </div>
+      </div>
+
+      <button id="btn-ios-help" type="button" class="text-xs font-medium px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>
+        </svg>
+        <span>iOS Kurulum</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bildirim / Uyarı Alanı (alert() yerine özel toast mesaj kutusu) -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Ana İçerik Alanı -->
+  <main class="max-w-lg mx-auto px-4 pt-4 pb-8">
+
+    <!-- ==================== SEKME 1: TARAMA / ANALİZ ==================== -->
+    <section id="view-scan" class="space-y-4">
+
+      <!-- 2 Ana Giriş Opsiyonu Kartları -->
+      <div class="grid grid-cols-2 gap-3">
+        <!-- Opsiyon 1: Barkod Tara -->
+        <button id="btn-mode-barcode" type="button" class="group relative overflow-hidden rounded-2xl p-4 text-left border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30 transition shadow-sm active:scale-[0.98]">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-3 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"/><path d="M8 5v14"/><path d="M12 5v14"/><path d="M17 5v14"/><path d="M21 5v14"/>
+            </svg>
+          </div>
+          <div class="font-bold text-sm text-slate-900 dark:text-white">Barkod Tara</div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">Kamerayla okut veya barkod numarası gir</p>
+        </button>
+
+        <!-- Opsiyon 2: İçerik Fotoğrafı Çek -->
+        <button id="btn-mode-photo" type="button" class="group relative overflow-hidden rounded-2xl p-4 text-left border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-500/60 transition shadow-sm active:scale-[0.98]">
+          <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 group-hover:bg-emerald-600 group-hover:text-white flex items-center justify-center mb-3 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+            </svg>
+          </div>
+          <div class="font-bold text-sm text-slate-900 dark:text-white">İçerik Fotosu Çek</div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5 leading-snug">İçindekiler etiketini çek, otomatik çözsün</p>
+        </button>
+      </div>
+
+      <!-- BARKOD PANELİ -->
+      <div id="panel-barcode" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Barkod ile Ürün Sorgula
+          </h2>
+          <button id="btn-toggle-barcode-cam" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span id="barcode-cam-label">Kamerayı Aç</span>
+          </button>
+        </div>
+
+        <!-- Canlı Barkod Kamera Alanı -->
+        <div id="barcode-camera-wrapper" class="hidden relative rounded-xl overflow-hidden bg-black aspect-[16/10] border border-slate-700">
+          <video id="barcode-video" class="w-full h-full object-cover" playsinline muted></video>
+          <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+            <div class="w-3/4 h-24 border-2 border-emerald-400/90 rounded-xl relative overflow-hidden shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]">
+              <div class="w-full h-0.5 bg-emerald-400 animate-scanline"></div>
+            </div>
+          </div>
+          <div id="barcode-cam-status" class="absolute bottom-2 left-2 right-2 text-center text-[11px] font-medium bg-black/70 text-white py-1 px-2 rounded-lg">
+            Barkodu çerçeve içine hizalayın...
+          </div>
+        </div>
+
+        <!-- Manuel Barkod Girişi -->
+        <form id="form-manual-barcode" class="flex gap-2">
+          <input id="input-barcode" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Örn: 8690504065104 veya 5449000000996" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button type="submit" class="rounded-xl bg-slate-900 dark:bg-emerald-600 hover:opacity-90 text-white font-semibold text-sm px-4 py-2.5 transition">
+            Sorgula
+          </button>
+        </form>
+      </div>
+
+      <!-- FOTOĞRAF / ETİKET OKUMA PANELİ -->
+      <div id="panel-photo" class="hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            İçindekiler Etiketi Fotoğrafı
+          </h2>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">Net ve düz ışıkta çekin</span>
+        </div>
+
+        <!-- Kamera / Galeri Seçim Butonları -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <label for="input-camera-capture" class="cursor-pointer rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs py-3 px-3 flex items-center justify-center gap-2 transition shadow-sm active:scale-[0.98]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span>Kamerayla Çek</span>
+            <input id="input-camera-capture" type="file" accept="image/*" capture="environment" class="hidden" />
+          </label>
+
+          <label for="input-gallery-upload" class="cursor-pointer rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs py-3 px-3 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+            </svg>
+            <span>Galeriden Seç</span>
+            <input id="input-gallery-upload" type="file" accept="image/*" class="hidden" />
+          </label>
+        </div>
+
+        <!-- Önizleme Alanı -->
+        <div id="photo-preview-box" class="hidden space-y-2.5">
+          <div class="relative rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 max-h-48 bg-slate-100 dark:bg-slate-950 flex items-center justify-center">
+            <img id="photo-preview-img" src="" alt="Etiket Önizleme" class="max-h-48 w-auto object-contain" />
+          </div>
+        </div>
+
+        <!-- Okunan / Düzenlenebilir İçindekiler Metni -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="textarea-ingredients" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              İçindekiler Metni (Gerekirse Düzenleyin)
+            </label>
+            <button id="btn-clear-text" type="button" class="text-[11px] text-slate-500 hover:text-rose-500">Temizle</button>
+          </div>
+          <textarea id="textarea-ingredients" rows="3" placeholder="Fotoğraf çektiğinizde içindekiler metni buraya otomatik aktarılır. İsterseniz doğrudan yapıştırıp da analiz edebilirsiniz..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-3 text-xs leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          <button id="btn-analyze-text" type="button" class="w-full rounded-xl bg-slate-900 dark:bg-emerald-600 hover:opacity-95 text-white font-semibold text-sm py-2.5 transition shadow-sm">
+            İçerik Listesini Analiz Et
+          </button>
+        </div>
+      </div>
+
+      <!-- HIZLI TEST / DEMO ÜRÜNLER -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3.5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Hızlı Demo Ürünlerle Test Et</span>
+          <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">Tek dokunuş</span>
+        </div>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-demo="snack" class="demo-btn shrink-0 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/50 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 transition">
+            🍫 Paketli Kakaolu Kek
+          </button>
+          <button type="button" data-demo="drink" class="demo-btn shrink-0 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/50 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 transition">
+            🥤 Şekersiz Gazlı İçecek
+          </button>
+          <button type="button" data-demo="clean" class="demo-btn shrink-0 text-xs font-medium px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/50 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 transition">
+            🌾 Sade Yulaf &amp; Fındık Bar
+          </button>
+        </div>
+      </div>
+
+      <!-- YÜKLENİYOR GÖSTERGESİ -->
+      <div id="loading-box" class="hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 text-center space-y-2.5 shadow-sm">
+        <div class="w-9 h-9 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+        <p id="loading-text" class="text-sm font-semibold text-slate-800 dark:text-slate-200">Ürün ve katkı maddeleri analiz ediliyor...</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">AB/EFSA limitleri ve içerik kategorileri eşleştiriliyor</p>
+      </div>
+
+      <!-- ==================== SONUÇ EKRANI (KESİN SIRALAMA) ==================== -->
+      <div id="result-container" class="hidden space-y-4 pt-1">
+
+        <!-- Ürün Başlık Kartı -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="res-source-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Barkod</span>
+              <span id="res-barcode-label" class="text-[11px] font-mono text-slate-400"></span>
+            </div>
+            <h2 id="res-product-name" class="text-base font-extrabold text-slate-900 dark:text-white mt-1 leading-snug">Ürün Adı</h2>
+            <p id="res-brand" class="text-xs text-slate-500 dark:text-slate-400">Marka / Kaynak</p>
+          </div>
+          <div id="res-risk-summary" class="shrink-0 text-right">
+            <!-- Dinamik katkı sayacı -->
+          </div>
+        </div>
+
+        <!-- 1. SIRA: NUTRI-SCORE (OPSİYONEL / VARSA) -->
+        <div id="res-nutriscore-card" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Nutri-Score Değerlendirmesi</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">Ek Bilgi</span>
+              </div>
+              <p id="res-nutri-desc" class="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                100g besin dengesine göre genel puanlama.
+              </p>
+            </div>
+            <!-- A-E Görsel Skala -->
+            <div id="res-nutri-badge-group" class="flex items-center gap-1 shrink-0">
+              <!-- JS ile doldurulacak -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ÖZEL KRİTİK UYARI: PALM YAĞI / YÜKSEK DOYMUŞ & HİDROJENİZE YAĞ BANNER'I -->
+        <div id="res-palm-alert-banner" class="hidden rounded-2xl bg-gradient-to-r from-rose-600 to-amber-600 text-white p-4 shadow-md border border-rose-400/50 space-y-2">
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg shrink-0">⚠️</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider">Yüksek Doymuş Yağ / Palm Yağı Uyarısı</h3>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/25 shrink-0">Kritik Yağ Türü</span>
+              </div>
+              <p id="res-palm-alert-desc" class="text-xs text-white/95 mt-1 leading-relaxed">
+                Bu üründe yüksek doymuş yağ oranı ve rafinasyon işlem riski (3-MCPD / glisidil esterleri) taşıyan yağ bileşenleri tespit edildi.
+              </p>
+              <div id="res-palm-alert-tags" class="flex flex-wrap gap-1.5 mt-2">
+                <!-- Tespit edilen yağ etiketleri -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. SIRA: DOĞAL, TEMİZ & KATKI/KİMYASAL İÇERİK KATEGORİLERİ (TIKLANABİLİR KARTLAR) -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Doğal Bileşen &amp; Katkı Analizi</h3>
+            <span class="text-[11px] text-slate-400">Detay için dokunun</span>
+          </div>
+          <div id="res-categories-list" class="space-y-2.5">
+            <!-- Yeşil doğal içerikler ve renk kodlu katkı akordeon kartları buraya basılacak -->
+          </div>
+        </div>
+
+        <!-- Ham İçindekiler Metni Özeti -->
+        <details class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3.5 shadow-sm">
+          <summary class="text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+            Okunan Tam İçindekiler Listesini Gör
+          </summary>
+          <p id="res-raw-ingredients" class="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed border-t border-slate-100 dark:border-slate-800 pt-2">
+            -
+          </p>
+        </details>
+
+        <!-- 3. SIRA (EN ALTTA): AVRUPA İÇERİK LİMİTLERİ VE SINIRLARI (EFSA / AB) -->
+        <div class="rounded-2xl bg-slate-900 dark:bg-slate-900 text-slate-100 border border-slate-800 p-4 shadow-md space-y-3">
+          <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">3. Mevzuat &amp; Güvenlik Referansı</span>
+              <h3 class="text-sm font-bold text-white mt-0.5">Avrupa İçerik Limitleri ve Sınırları (EFSA / AB)</h3>
+            </div>
+            <span class="text-[10px] px-2 py-1 rounded-lg bg-slate-800 text-slate-300 shrink-0">EU 1333/2008</span>
+          </div>
+
+          <div id="res-eu-limits-list" class="space-y-2.5">
+            <!-- Tespit edilen maddelerin AB limit kartları -->
+          </div>
+
+          <p class="text-[11px] text-slate-400 leading-relaxed pt-1 border-t border-slate-800/80">
+            Not: ADI (Kabul Edilebilir Günlük Alım), vücut ağırlığı başına (mg/kg/gün) ömür boyu güvenle alınabilecek üst sınırı ifade eder. Etiketlerde gramaj yazmadığı için kesin ürün içi miktar belirtilemez.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SEKME 2: GEÇMİŞ TARAMALAR ==================== -->
+    <section id="view-history" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold">Tarama Geçmişi</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Cihazınızda yerel olarak saklanan analizler</p>
+        </div>
+        <button id="btn-clear-history" type="button" class="text-xs font-semibold text-rose-600 dark:text-rose-400 px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 hover:opacity-80 transition">
+          Tümünü Sil
+        </button>
+      </div>
+
+      <div id="history-list" class="space-y-2.5">
+        <!-- Geçmiş öğeleri -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Alt Navigasyon Çubuğu (Mobil PWA) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 bottom-nav-safe">
+    <div class="max-w-lg mx-auto grid grid-cols-2 h-14">
+      <button id="nav-scan" type="button" class="flex flex-col items-center justify-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-semibold text-xs">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>Tarayıcı</span>
+      </button>
+
+      <button id="nav-history" type="button" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-medium text-xs">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>Geçmiş (<span id="history-count-badge">0</span>)</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- iOS Ana Ekrana Ekle Yardım Modalı -->
+  <div id="modal-ios" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 space-y-4 border border-slate-200 dark:border-slate-800 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">iPhone Ana Ekrana Nasıl Eklenir?</h3>
+        <button id="btn-close-ios-modal" type="button" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+      <ol class="space-y-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">1</span>
+          <span>Bu sayfayı iPhone'da <strong>Safari</strong> tarayıcısında açın.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">2</span>
+          <span>Alt menüdeki <strong>Paylaş</strong> (yukarı ok simgesi) butonuna dokunun.</span>
+        </li>
+        <li class="flex items-start gap-2.5">
+          <span class="w-5 h-5 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-[11px]">3</span>
+          <span>Listeyi kaydırıp <strong>"Ana Ekrana Ekle"</strong> seçeneğine dokunun ve sağ üstten <strong>Ekle</strong> deyin.</span>
+        </li>
+      </ol>
+      <button id="btn-ok-ios-modal" type="button" class="w-full rounded-xl bg-emerald-600 text-white font-semibold text-sm py-2.5">Anladım</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. PWA MANIFEST & TOUCH ICON OLUŞTURMA (TEK DOSYA İÇİN)
+     * ============================================================================
+     */
+    (function setupPwaAssets() {
+      try {
+        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#059669"/><path d="M136 176v-24a24 24 0 0 1 24-24h24M328 128h24a24 24 0 0 1 24 24v24M376 336v24a24 24 0 0 1-24 24h-24M184 384h-24a24 24 0 0 1-24-24v-24M176 256h160M256 176v160" stroke="#ffffff" stroke-width="32" stroke-linecap="round" fill="none"/></svg>`;
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+        document.getElementById('apple-touch-icon').setAttribute('href', iconUrl);
+
+        const manifest = {
+          name: 'İçerikAnaliz — Gıda & Katkı Tarayıcı',
+          short_name: 'İçerikAnaliz',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#059669',
+          lang: 'tr',
+          icons: [{ src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }]
+        };
+        const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        document.getElementById('pwa-manifest').setAttribute('href', manifestUrl);
+      } catch (e) {
+        // Manifest oluşturma hatası kritik değil
+      }
+    })();
+
+    /**
+     * ============================================================================
+     * 2. EFSA / AB KATKI MADDELERİ REFERANS SÖZLÜĞÜ
+     * ============================================================================
+     * Kategoriler:
+     * - preservatives: Koruyucular
+     * - sweeteners: Tatlandırıcılar & Şeker Türevleri
+     * - emulsifiers: Emülgatörler, Kıvam Arttırıcılar & Yağlar
+     * - colors_acids: Renklendiriciler, Aroma Vericiler & Asitlik Düzenleyiciler
+     * - other_chem: Diğer Kimyasal / İşlenmiş Bileşenler
+     */
+    const EU_ADDITIVES_DB = [
+      {
+        code: 'E202',
+        names: ['e202', 'e 202', 'potasyum sorbat', 'potassium sorbate'],
+        displayName: 'Potasyum Sorbat (E202)',
+        category: 'preservatives',
+        reason: 'Küf ve maya oluşumunu önlemek için',
+        euStatus: "AB'de İzinli (Kategori Bazlı Maksimum Limit)",
+        euLimit: 'EFSA ADI: 11 mg/kg vücut ağırlığı/gün. Gıdalarda kategoriye göre genelde 200–2000 mg/kg sınırı uygulanır.'
+      },
+      {
+        code: 'E211',
+        names: ['e211', 'e 211', 'sodyum benzoat', 'sodium benzoate'],
+        displayName: 'Sodyum Benzoat (E211)',
+        category: 'preservatives',
+        reason: 'Asidik gıdalarda bakteri üremesini durdurmak için',
+        euStatus: "AB'de İzinli (Sıkı Kategori Limiti)",
+        euLimit: 'EFSA ADI: 5 mg/kg vücut ağırlığı/gün. Alkolsüz aromalı içeceklerde maks. 150 mg/L sınırı vardır.'
+      },
+      {
+        code: 'E250',
+        names: ['e250', 'e 250', 'sodyum nitrit', 'sodium nitrite'],
+        displayName: 'Sodyum Nitrit (E250)',
+        category: 'preservatives',
+        reason: 'İşlenmiş ette botulizmi önlemek ve renk vermek için',
+        euStatus: "AB'de Kısıtlı (2023 Güncel SıkıLimitler)",
+        euLimit: 'EFSA ADI: 0.07 mg/kg vücut ağırlığı/gün. İşlenmiş et ürünlerinde yeni AB limiti 80 mg/kg (eklenen) seviyesine düşürülmüştür.'
+      },
+      {
+        code: 'E220',
+        names: ['e220', 'e 220', 'kükürt dioksit', 'sülfit', 'sodyum metabisülfit', 'e223'],
+        displayName: 'Kükürt Dioksit / Sülfitler (E220–E223)',
+        category: 'preservatives',
+        reason: 'Kararmayı ve bozulmayı geciktirmek için',
+        euStatus: "AB'de İzinli (Alerjen Beyanı Zorunlu)",
+        euLimit: 'EFSA ADI: 0.7 mg/kg vücut ağırlığı/gün. 10 mg/kg üzerindeki miktarlarda etikette alerjen vurgusu zorunludur.'
+      },
+      {
+        code: 'E950',
+        names: ['e950', 'e 950', 'asesülfam k', 'asesülfam potasyum', 'acesulfame k'],
+        displayName: 'Asesülfam K (E950)',
+        category: 'sweeteners',
+        reason: 'Kalorisiz yoğun tatlılık sağlamak için',
+        euStatus: "AB'de İzinli (Kategori Bazlı Maksimum Limit)",
+        euLimit: 'EFSA ADI: 15 mg/kg vücut ağırlığı/gün (2025 revizyonuyla değerlendirildi). İçeceklerde maks. 350 mg/L.'
+      },
+      {
+        code: 'E951',
+        names: ['e951', 'e 951', 'aspartam', 'aspartame'],
+        displayName: 'Aspartam (E951)',
+        category: 'sweeteners',
+        reason: 'Şeker yerine düşük kalorili tat vermek için',
+        euStatus: "AB'de İzinli (Fenilalanin Uyarısı Zorunlu)",
+        euLimit: 'EFSA ADI: 40 mg/kg vücut ağırlığı/gün. İçeceklerde maks. 600 mg/L; etikette "Fenilalanin kaynağı içerir" ibaresi zorunludur.'
+      },
+      {
+        code: 'E955',
+        names: ['e955', 'e 955', 'sukraloz', 'sucralose'],
+        displayName: 'Sukraloz (E955)',
+        category: 'sweeteners',
+        reason: 'Şekerden 600 kat tatlı aroma vermek için',
+        euStatus: "AB'de İzinli (Kategori Bazlı Limit)",
+        euLimit: 'EFSA ADI: 15 mg/kg vücut ağırlığı/gün. Aromalı içeceklerde maks. 300 mg/L kullanım sınırı bulunur.'
+      },
+      {
+        code: 'GFS',
+        names: ['glikoz-fruktoz şurubu', 'glikoz fruktoz şurubu', 'fruktoz-glikoz şurubu', 'yüksek fruktozlu mısır şurubu', 'invert şeker şurubu'],
+        displayName: 'Glikoz-Fruktoz Şurubu',
+        category: 'sweeteners',
+        reason: 'Maliyeti düşürmek, nem ve tatlılık tutmak için',
+        euStatus: "AB'de Gıda Bileşeni (Katkı Kodu Yok)",
+        euLimit: 'Sayısal E-kodu sınırı yoktur; WHO/EFSA serbest şeker alımının günlük enerjinin %10’unun altında kalmasını önerir.'
+      },
+      {
+        code: 'E471',
+        names: ['e471', 'e 471', 'yağ asitlerinin mono ve digliseritleri', 'mono ve digliseritler'],
+        displayName: 'Yağ Asitlerinin Mono ve Digliseritleri (E471)',
+        category: 'emulsifiers',
+        reason: 'Yağ ile suyun ayrışmasını önlemek için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA için belirlenmiş sayısal ADI sınırı yoktur (gerektiği kadar / GMP). Bebek mamalarında özel üst limitler uygulanır.'
+      },
+      {
+        code: 'E322',
+        names: ['e322', 'e 322', 'lesitin', 'soya lesitini', 'ayçiçek lesitini', 'lecithin'],
+        displayName: 'Lesitin (E322)',
+        category: 'emulsifiers',
+        reason: 'Çikolata ve hamurda pürüzsüz kıvam sağlamak için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA sayısal ADI sınırı belirlememiştir (düşük toksisite). Soya kaynaklıysa alerjen beyanı zorunludur.'
+      },
+      {
+        code: 'E415',
+        names: ['e415', 'e 415', 'ksantan gam', 'xanthan gum'],
+        displayName: 'Ksantan Gam (E415)',
+        category: 'emulsifiers',
+        reason: 'Sos ve içeceklerde kıvam arttırmak için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA sayısal ADI kısıtı koymamıştır (GMP). Bebek ve küçük çocuk gıdalarında kısıtlıdır.'
+      },
+      {
+        code: 'E412',
+        names: ['e412', 'e 412', 'guar gam', 'guar gum'],
+        displayName: 'Guar Gam (E412)',
+        category: 'emulsifiers',
+        reason: 'Su bağlamak ve dokuyu stabilize etmek için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA sayısal ADI sınırı yoktur (GMP). Bebek formüllerinde en fazla 1000 mg/L sınırı vardır.'
+      },
+      {
+        code: 'PALM',
+        names: ['palm yağı', 'hurma yağı', 'palm olein', 'palm stearin', 'bitkisel yağ (palm)'],
+        displayName: 'Palm Yağı (Rafine Bitkisel Yağ)',
+        category: 'emulsifiers',
+        isCriticalFat: true,
+        reason: 'Oda sıcaklığında katı kıvam ve raf ömrü için',
+        euStatus: "AB'de İzinli (İşlem Kontaminantı Limitli)",
+        euLimit: 'Yağın kendisi yasak değildir; ancak AB Reg. 2023/915 kapsamında rafinasyon kaynaklı 3-MCPD (maks. 2500 µg/kg) ve glisidil esterleri (maks. 1000 µg/kg) sınırlandırılmıştır.'
+      },
+      {
+        code: 'HYDRO-FAT',
+        names: ['hidrojene bitkisel yağ', 'tam hidrojenize', 'kısmi hidrojenize', 'kokolin', 'trans yağ', 'hidrojenize bitkisel yağ'],
+        displayName: 'Hidrojenize / Kokolin Bitkisel Yağ',
+        category: 'emulsifiers',
+        isCriticalFat: true,
+        reason: 'Erime noktasını yükseltip maliyeti düşürmek için',
+        euStatus: "AB'de Trans Yağ Sıkı Limitli (EU 2019/649)",
+        euLimit: 'AB mevzuatına göre endüstriyel trans yağ oranı 100g yağda en fazla 2g ile sınırlandırılmıştır.'
+      },
+      {
+        code: 'E330',
+        names: ['e330', 'e 330', 'sitrik asit', 'citric acid'],
+        displayName: 'Sitrik Asit (E330)',
+        category: 'colors_acids',
+        reason: 'Asitliği dengelemek ve ekşilik vermek için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA sayısal ADI sınırı belirlememiştir; iyi üretim uygulamaları (GMP) çerçevesinde serbesttir.'
+      },
+      {
+        code: 'E150d',
+        names: ['e150d', 'e 150d', 'amonyum sülfit karamel', 'karamel renklendirici', 'e150c'],
+        displayName: 'Amonyum Sülfit Karamel (E150d)',
+        category: 'colors_acids',
+        reason: 'Kola ve soslara koyu kahverengi renk vermek için',
+        euStatus: "AB'de İzinli (Grup ADI Limitli)",
+        euLimit: 'EFSA Grup ADI (E150a-d): 300 mg/kg vücut ağırlığı/gün. 4-MEI yan ürünü için saflık kriteri sınırı uygulanır.'
+      },
+      {
+        code: 'AROMA',
+        names: ['aroma verici', 'aroma vericiler', 'doğala özdeş aroma', 'yapay aroma'],
+        displayName: 'Aroma Vericiler',
+        category: 'other_chem',
+        reason: 'Ürüne standart koku ve tat profili kazandırmak için',
+        euStatus: "AB'de İzinli (EU 1334/2008 Kapsamında)",
+        euLimit: 'AB pozitif listesinde onaylı bileşikler kullanılabilir; duman aromalarında 2024 itibarıyla aşamalı yasaklama kararı alınmıştır.'
+      },
+      {
+        code: 'E450',
+        names: ['e450', 'e 450', 'difosfatlar', 'sodyum asit pirofosfat', 'disodyum difosfat'],
+        displayName: 'Difosfatlar (E450)',
+        category: 'other_chem',
+        reason: 'Kabartma ajanı ve nem tutucu olarak',
+        euStatus: "AB'de İzinli (Grup Fosfat Limitli)",
+        euLimit: 'EFSA Toplam Fosfat Grup ADI: 40 mg/kg vücut ağırlığı/gün (fosfor cinsinden). Fırıncılık ürünlerinde maks. 20.000 mg/kg.'
+      },
+      {
+        code: 'E452',
+        names: ['e452', 'e 452', 'polifosfatlar', 'sodyum polifosfat'],
+        displayName: 'Polifosfatlar (E452)',
+        category: 'emulsifiers',
+        reason: 'Et ve peynirde su tutma kapasitesini arttırmak için',
+        euStatus: "AB'de İzinli (Grup Fosfat Limitli)",
+        euLimit: 'EFSA Toplam Fosfat Grup ADI: 40 mg/kg vücut ağırlığı/gün. İşlenmiş et ürünlerinde maks. 5000 mg/kg (P2O5 olarak).'
+      },
+      {
+        code: 'E621',
+        names: ['e621', 'e 621', 'monosodyum glutamat', 'çin tuzu', 'msg'],
+        displayName: 'Monosodyum Glutamat / MSG (E621)',
+        category: 'other_chem',
+        reason: 'Umami lezzet algısını yapay olarak güçlendirmek için',
+        euStatus: "AB'de İzinli (Kategori Bazlı Limit)",
+        euLimit: 'EFSA Grup ADI (Glutamik asit ve tuzları): 30 mg/kg vücut ağırlığı/gün. Çeşniler hariç gıdalarda genelde maks. 10.000 mg/kg.'
+      },
+      {
+        code: 'E500',
+        names: ['e500', 'e 500', 'sodyum karbonat', 'sodyum bikarbonat', 'kabartma tozu'],
+        displayName: 'Sodyum Karbonatlar (E500)',
+        category: 'other_chem',
+        reason: 'Hamurun kabarmasını ve asit dengesini sağlamak için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA sayısal ADI kısıtı yoktur (GMP). Günlük sodyum/tuz alımı açısından değerlendirilir.'
+      }
+    ];
+
+    /**
+     * Doğal, Temiz & Faydalı Bileşenler Sözlüğü (Yeşil Bar Kategorisi)
+     */
+    const NATURAL_INGREDIENTS_DB = [
+      {
+        id: 'NAT-OLIVE',
+        names: ['soğuk sıkım zeytinyağı', 'natürel sızma zeytinyağı', 'zeytinyağı', 'olive oil'],
+        displayName: 'Zeytinyağı (Sağlıklı Tekli Doymamış Yağ)',
+        benefit: 'Kalp dostu polifenol ve sağlıklı yağ kaynağı'
+      },
+      {
+        id: 'NAT-GRAIN',
+        names: ['tam buğday', 'tam yulaf', 'yulaf ezmesi', 'tam tahıl', 'karabuğday', 'çavdar', 'hindiba kökü lifi', 'prebiyotik lif'],
+        displayName: 'Tam Tahıl & Doğal Lif Kaynağı',
+        benefit: 'Sindirim sistemini destekler, kan şekerini dengeler'
+      },
+      {
+        id: 'NAT-NUTS',
+        names: ['kavrulmuş fındık', 'fındık', 'badem', 'ceviz', 'antep fıstığı', 'kabak çekirdeği', 'keten tohumu', 'chia'],
+        displayName: 'Kuruyemiş & Doğal Tohumlar',
+        benefit: 'Doğal bitkisel protein, omega ve mineral kaynağı'
+      },
+      {
+        id: 'NAT-FRUIT',
+        names: ['hurma püresi', 'hurma', 'gerçek meyve', 'meyve özü', 'elma suyu konsantresi', 'yaban mersini', 'üzüm', 'incir'],
+        displayName: 'Doğal Meyve & Rafine Şekersiz Tat',
+        benefit: 'Rafine şurup yerine doğal lifli meyve tatlılığı'
+      },
+      {
+        id: 'NAT-FERMENT',
+        names: ['probiyotik kültür', 'probiyotik', 'kefir', 'canlı kültür', 'yoğurt kültürü', 'fermente'],
+        displayName: 'Probiyotik & Fermente Kültürler',
+        benefit: 'Bağırsak florasını ve bağışıklığı güçlendirir'
+      },
+      {
+        id: 'NAT-SPICE',
+        names: ['tarçın', 'zerdeçal', 'zencefil', 'kakule', 'karabiber', 'kekik', 'biberiye', 'doğal vanilya'],
+        displayName: 'Doğal Baharat & Bitki Özleri',
+        benefit: 'Yapay aroma yerine doğal antioksidan bileşenler'
+      },
+      {
+        id: 'NAT-VITMIN',
+        names: ['vitamin d', 'vitamin c', 'vitamin b12', 'demir', 'çinko', 'kalsiyum', 'magnezyum', 'deniz tuzu'],
+        displayName: 'Vitamin, Mineral & Doğal Tuz',
+        benefit: 'Temel mikro besin ve elektrolit desteği sağlar'
+      }
+    ];
+
+    const CATEGORY_META = [
+      { id: 'natural_clean', title: 'Doğal & Faydalı İçerikler', icon: '🌿', desc: 'Temiz, işlenmemiş ve besleyici bileşenler', isPositive: true },
+      { id: 'preservatives', title: 'Koruyucular', icon: '🛡️', desc: 'Raf ömrünü uzatan antimikrobiyal maddeler', barColor: 'bg-rose-500' },
+      { id: 'sweeteners', title: 'Tatlandırıcılar & Şeker Şurupları', icon: '🧪', desc: 'Yapay tatlandırıcılar ve rafine şuruplar', barColor: 'bg-amber-500' },
+      { id: 'emulsifiers', title: 'Emülgatörler & Rafine Yağlar', icon: '💧', desc: 'Palm/hidrojenize yağlar, kıvam ve doku katkıları', barColor: 'bg-orange-500' },
+      { id: 'colors_acids', title: 'Renklendiriciler & Asit Düzenleyiciler', icon: '🎨', desc: 'Renk ve pH dengeleyici katkı maddeleri', barColor: 'bg-yellow-500' },
+      { id: 'other_chem', title: 'Aroma Vericiler & Diğer Kimyasallar', icon: '⚗️', desc: 'Aromalar, fosfatlar, lezzet arttırıcı ve kabartıcılar', barColor: 'bg-purple-500' }
+    ];
+
+    /**
+     * ============================================================================
+     * 3. DAHİLİ DEMO ÜRÜNLER (FİZİKSEL ÜRÜN OLMADAN ANINDA TEST İÇİN)
+     * ============================================================================
+     */
+    const DEMO_PRODUCTS = {
+      snack: {
+        productName: 'Kakaolu Kremalı Dolgulu Kek (Demo)',
+        brand: 'Örnek Atıştırmalık',
+        barcode: '8690000111222',
+        source: 'Demo Ürün',
+        nutriScore: 'e',
+        ingredientsText: 'Buğday unu, şeker, glikoz-fruktoz şurubu, bitkisel yağ (palm yağı), yumurta, kakao tozu (%4), nem verici (gliserol), emülgatörler (yağ asitlerinin mono ve digliseritleri E471, soya lesitini E322), kabartıcılar (disodyum difosfat E450, sodyum bikarbonat E500), koruyucu (potasyum sorbat E202), tuz, aroma vericiler, asitlik düzenleyici (sitrik asit E330).'
+      },
+      drink: {
+        productName: 'Kola Aromalı Şekersiz Gazlı İçecek (Demo)',
+        brand: 'Örnek İçecek',
+        barcode: '5449000000996',
+        source: 'Demo Ürün',
+        nutriScore: 'b',
+        ingredientsText: 'Su, karbondioksit, renklendirici (amonyum sülfit karamel E150d), asitlik düzenleyici (fosforik asit, sitrik asit E330), tatlandırıcılar (asesülfam K E950, aspartam E951, sukraloz E955), koruyucu (sodyum benzoat E211), doğal aroma vericiler, kafein.'
+      },
+      clean: {
+        productName: 'Kavrulmuş Fındıklı & Hurmalı Yulaf Bar (Demo)',
+        brand: 'Temiz İçerik Atölyesi',
+        barcode: '8690000999888',
+        source: 'Demo Ürün',
+        nutriScore: 'a',
+        ingredientsText: 'Tam yulaf ezmesi (%48), hurma püresi (%26), kavrulmuş fındık (%18), hindiba kökü lifi, tarçın, deniz tuzu.'
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 4. UYGULAMA DURUMU VE YARDIMCI FONKSİYONLAR
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'icerik_analiz_history_v1';
+    let barcodeStream = null;
+    let barcodeScanInterval = null;
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        error: 'bg-rose-700 text-white border-rose-500',
+        warn: 'bg-amber-600 text-white border-amber-400'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-lg text-xs font-medium flex items-center justify-between gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    function setLoading(isLoading, text = 'Ürün ve katkı maddeleri analiz ediliyor...') {
+      const box = document.getElementById('loading-box');
+      const res = document.getElementById('result-container');
+      document.getElementById('loading-text').textContent = text;
+      if (isLoading) {
+        box.classList.remove('hidden');
+        res.classList.add('hidden');
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. BARKOD TARAMA & OPEN FOOD FACTS SORGUSU
+     * ============================================================================
+     */
+    async function toggleBarcodeCamera() {
+      const wrapper = document.getElementById('barcode-camera-wrapper');
+      const label = document.getElementById('barcode-cam-label');
+      const video = document.getElementById('barcode-video');
+
+      if (barcodeStream) {
+        stopBarcodeCamera();
+        return;
+      }
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Tarayıcınız kamera erişimini desteklemiyor. Barkodu elle girebilirsiniz.', 'warn');
+          return;
+        }
+
+        barcodeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        video.srcObject = barcodeStream;
+        await video.play();
+        wrapper.classList.remove('hidden');
+        label.textContent = 'Kamerayı Kapat';
+
+        // Tarayıcıda yerleşik BarcodeDetector varsa otomatik tara
+        if ('BarcodeDetector' in window) {
+          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
+          document.getElementById('barcode-cam-status').textContent = 'Barkod aranıyor... Çerçeveye yaklaştırın';
+          barcodeScanInterval = setInterval(async () => {
+            try {
+              if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                const barcodes = await detector.detect(video);
+                if (barcodes.length > 0 && barcodes[0].rawValue) {
+                  const code = barcodes[0].rawValue.trim();
+                  document.getElementById('input-barcode').value = code;
+                  stopBarcodeCamera();
+                  showToast(`Barkod okundu: ${code}`, 'success');
+                  fetchOpenFoodFacts(code);
+                }
+              }
+            } catch (err) {
+              // Kare okuma hatası yoksayılır
+            }
+          }, 450);
+        } else {
+          // iOS Safari'nin bazı sürümlerinde BarcodeDetector kısıtlı olabilir
+          document.getElementById('barcode-cam-status').textContent = 'iOS Safari otomatik barkod algılamayı kısıtlıyor; numarayı aşağıya yazabilirsiniz.';
+        }
+      } catch (err) {
+        showToast('Kamera izni verilmedi veya kamera açılamadı.', 'error');
+        stopBarcodeCamera();
+      }
+    }
+
+    function stopBarcodeCamera() {
+      if (barcodeScanInterval) {
+        clearInterval(barcodeScanInterval);
+        barcodeScanInterval = null;
+      }
+      if (barcodeStream) {
+        barcodeStream.getTracks().forEach(track => track.stop());
+        barcodeStream = null;
+      }
+      document.getElementById('barcode-camera-wrapper').classList.add('hidden');
+      document.getElementById('barcode-cam-label').textContent = 'Kamerayı Aç';
+    }
+
+    async function fetchOpenFoodFacts(barcode) {
+      const cleanCode = barcode.replace(/\D/g, '');
+      if (!cleanCode) {
+        showToast('Lütfen geçerli bir barkod numarası girin.', 'warn');
+        return;
+      }
+
+      setLoading(true, `${cleanCode} barkodu Open Food Facts veritabanında aranıyor...`);
+
+      try {
+        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${cleanCode}.json`);
+        const data = await res.json();
+
+        if (data.status === 1 && data.product) {
+          const p = data.product;
+          const ingredientsText =
+            p.ingredients_text_tr ||
+            p.ingredients_text ||
+            p.ingredients_text_en ||
+            '';
+
+          const productName = p.product_name_tr || p.product_name || `Barkodlu Ürün (${cleanCode})`;
+          const brand = p.brands || 'Bilinmeyen Marka';
+          const nutriScore = p.nutriscore_grade && ['a', 'b', 'c', 'd', 'e'].includes(p.nutriscore_grade.toLowerCase())
+            ? p.nutriscore_grade.toLowerCase()
+            : null;
+
+          if (!ingredientsText.trim()) {
+            setLoading(false);
+            showToast('Ürün bulundu ancak içindekiler metni eksik. Fotoğraf çekerek analiz edebilirsiniz.', 'warn');
+            switchInputMode('photo');
+            return;
+          }
+
+          const analysis = analyzeIngredientsLocally(ingredientsText, {
+            productName,
+            brand,
+            barcode: cleanCode,
+            source: 'Barkod (Open Food Facts)',
+            nutriScore
+          });
+
+          setLoading(false);
+          renderResult(analysis);
+          saveToHistory(analysis);
+        } else {
+          setLoading(false);
+          showToast('Bu barkod veritabanında bulunamadı. İçindekiler fotosunu çekerek analiz edin!', 'warn');
+          switchInputMode('photo');
+        }
+      } catch (err) {
+        setLoading(false);
+        showToast('Bağlantı hatası oluştu. İnternetinizi kontrol edin veya etiket fotosu çekin.', 'error');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. FOTOĞRAF İŞLEME & GEMINI VISION API İLE ETİKET OKUMA
+     * ============================================================================
+     */
+    function resizeImageToBase64(file, maxDim = 1280) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            resolve({
+              dataUrl,
+              base64: dataUrl.split(',')[1],
+              mimeType: 'image/jpeg'
+            });
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleLabelImageUpload(file) {
+      if (!file) return;
+      try {
+        const { dataUrl, base64, mimeType } = await resizeImageToBase64(file);
+        const previewBox = document.getElementById('photo-preview-box');
+        const previewImg = document.getElementById('photo-preview-img');
+        previewImg.src = dataUrl;
+        previewBox.classList.remove('hidden');
+
+        setLoading(true, 'Etiket fotoğrafı okunuyor ve katkı maddeleri ayrıştırılıyor...');
+
+        const apiKey = '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const prompt = `Sen bir gıda etiketi ve mevzuat uzmanısın. Bu fotoğraftaki gıda etiketinin "İçindekiler" kısmını ve varsa 100g besin değerlerini oku.
+Sadece aşağıdaki JSON formatında geçerli bir yanıt döndür (markdown kullanma):
+{
+  "productName": "Etikette görünüyorsa ürün adı, yoksa Etiket Fotoğrafı Analizi",
+  "ingredientsText": "Fotoğraftan okunan tam içindekiler metni (Türkçe)",
+  "nutriScore": "100g tablosu net okunuyorsa tahmini a, b, c, d veya e harfi; okunmuyorsa null",
+  "extraAdditives": [
+    {
+      "displayName": "Madde Adı (varsa E-kodu)",
+      "category": "preservatives | sweeteners | emulsifiers | colors_acids | other_chem",
+      "reason": "Neden kullanıldığını anlatan 3-6 kelimelik Türkçe açıklama",
+      "euStatus": "AB mevzuat statüsü (örn: AB'de İzinli / GMP)",
+      "euLimit": "Bilinen EFSA ADI (mg/kg/gün) veya kategori limiti; yoksa Ambalajda miktar belirtilmemiş notu"
+    }
+  ]
+}`;
+
+        const payload = {
+          contents: [{
+            role: 'user',
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType, data: base64 } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: 'application/json'
+          }
+        };
+
+        let response = null;
+        const delays = [1000, 2000, 4000];
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (response.ok || attempt === delays.length) break;
+          await new Promise(r => setTimeout(r, delays[attempt]));
+        }
+
+        if (!response || !response.ok) {
+          throw new Error('Görsel okuma servisine şu an ulaşılamadı.');
+        }
+
+        const result = await response.json();
+        const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawJsonText) {
+          throw new Error('Etiketten metin çıkarılamadı.');
+        }
+
+        const parsed = JSON.parse(rawJsonText);
+        const extractedText = parsed.ingredientsText || '';
+        document.getElementById('textarea-ingredients').value = extractedText;
+
+        const validNutri = parsed.nutriScore && ['a', 'b', 'c', 'd', 'e'].includes(String(parsed.nutriScore).toLowerCase())
+          ? String(parsed.nutriScore).toLowerCase()
+          : null;
+
+        const analysis = analyzeIngredientsLocally(
+          extractedText,
+          {
+            productName: parsed.productName || 'Etiket Fotoğrafı Analizi',
+            brand: 'Kamera / Etiket Taraması',
+            barcode: '',
+            source: 'Etiket Fotoğrafı',
+            nutriScore: validNutri
+          },
+          Array.isArray(parsed.extraAdditives) ? parsed.extraAdditives : []
+        );
+
+        setLoading(false);
+        renderResult(analysis);
+        saveToHistory(analysis);
+        showToast('Etiket başarıyla analiz edildi!', 'success');
+      } catch (err) {
+        setLoading(false);
+        showToast('Fotoğraf otomatik okunamadı. İçindekiler metnini aşağıya yazıp analiz edebilirsiniz.', 'warn');
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 7. YEREL KATKI & EFSA / AB LİMİT EŞLEŞTİRME MOTORU
+     * ============================================================================
+     */
+    function analyzeIngredientsLocally(ingredientsText, meta, aiExtras = []) {
+      const normalized = (ingredientsText || '').toLowerCase();
+      const matchedItems = [];
+      const matchedNatural = [];
+      const seenCodes = new Set();
+      const seenNatural = new Set();
+
+      // 0. Doğal ve Olumlu İçerikleri Eşleştir (Yeşil Bar)
+      for (const nat of NATURAL_INGREDIENTS_DB) {
+        const isFound = nat.names.some(alias => {
+          const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp(`(^|[^a-zçğıöşü0-9])${escaped}([^a-zçğıöşü0-9]|$)`, 'i');
+          return regex.test(normalized);
+        });
+        if (isFound && !seenNatural.has(nat.id)) {
+          seenNatural.add(nat.id);
+          matchedNatural.push({ ...nat });
+        }
+      }
+
+      // 1. Dahili EFSA / AB Sözlüğünden Eşleştir
+      for (const item of EU_ADDITIVES_DB) {
+        const isFound = item.names.some(alias => {
+          // Kelime sınırı veya E-kodu eşleşmesi
+          const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const regex = new RegExp(`(^|[^a-zçğıöşü0-9])${escaped}([^a-zçğıöşü0-9]|$)`, 'i');
+          return regex.test(normalized);
+        });
+
+        if (isFound && !seenCodes.has(item.code)) {
+          seenCodes.add(item.code);
+          matchedItems.push({ ...item });
+        }
+      }
+
+      // 2. Sözlükte olmayan ama metinde geçen genel E-kodlarını yakala (E100 - E1520)
+      const eCodeRegex = /\be[\s-]?([1-9][0-9]{2,3}[a-z]?)\b/gi;
+      let match;
+      while ((match = eCodeRegex.exec(normalized)) !== null) {
+        const rawCode = 'E' + match[1].toUpperCase();
+        if (!seenCodes.has(rawCode) && !seenCodes.has(rawCode.slice(0, 4))) {
+          seenCodes.add(rawCode);
+          // AI ekstra listesinden detay varsa al, yoksa standart bilinmeyen E-kodu kartı oluştur
+          const aiMatch = aiExtras.find(x => (x.displayName || '').toUpperCase().includes(rawCode));
+          matchedItems.push({
+            code: rawCode,
+            displayName: aiMatch?.displayName || `Katkı Maddesi (${rawCode})`,
+            category: CATEGORY_META.some(c => c.id === aiMatch?.category) ? aiMatch.category : guessCategoryByECode(rawCode),
+            reason: aiMatch?.reason || 'Ürün stabilitesi ve raf ömrü için',
+            euStatus: aiMatch?.euStatus || "AB'de İzinli (EU 1333/2008 Listesi)",
+            euLimit: aiMatch?.euLimit || 'Maddeye özgü kategori limiti uygulanır. Ambalajda miktar belirtilmemiş.'
+          });
+        }
+      }
+
+      // 3. AI tarafından bulunan ve sözlükte olmayan ekstra kimyasal/katkıları ekle
+      for (const extra of aiExtras) {
+        const nameKey = (extra.displayName || '').toLowerCase();
+        if (!nameKey) continue;
+        const alreadyExists = matchedItems.some(m =>
+          m.displayName.toLowerCase().includes(nameKey) || nameKey.includes(m.code.toLowerCase())
+        );
+        if (!alreadyExists) {
+          matchedItems.push({
+            code: extra.displayName.slice(0, 12),
+            displayName: extra.displayName,
+            category: CATEGORY_META.some(c => c.id === extra.category) ? extra.category : 'other_chem',
+            reason: extra.reason || 'Endüstriyel formülasyon bileşeni',
+            euStatus: extra.euStatus || "AB Gıda Mevzuatına Tabi",
+            euLimit: extra.euLimit || 'Kategori bazlı düzenlemeye tabidir. Ambalajda miktar belirtilmemiş.'
+          });
+        }
+      }
+
+      return {
+        id: Date.now().toString(),
+        timestamp: new Date().toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+        productName: meta.productName || 'Analiz Edilen Ürün',
+        brand: meta.brand || 'Manuel Giriş',
+        barcode: meta.barcode || '',
+        source: meta.source || 'Manuel Metin',
+        nutriScore: meta.nutriScore || null,
+        ingredientsText: ingredientsText.trim(),
+        additives: matchedItems,
+        naturalIngredients: matchedNatural
+      };
+    }
+
+    function guessCategoryByECode(code) {
+      const num = parseInt(code.replace(/\D/g, ''), 10);
+      if (num >= 100 && num < 200) return 'colors_acids';
+      if (num >= 200 && num < 300) return 'preservatives';
+      if (num >= 300 && num < 400) return 'colors_acids';
+      if (num >= 400 && num < 500) return 'emulsifiers';
+      if (num >= 900 && num < 1000) return 'sweeteners';
+      return 'other_chem';
+    }
+
+    /**
+     * ============================================================================
+     * 8. SONUÇ EKRANINI OLUŞTURMA (SIRALAMA: NUTRI-SCORE -> KATEGORİLER -> AB LİMİTLERİ)
+     * ============================================================================
+     */
+    function renderResult(data) {
+      const container = document.getElementById('result-container');
+      container.classList.remove('hidden');
+
+      // Üst Ürün Bilgisi
+      document.getElementById('res-source-badge').textContent = data.source;
+      document.getElementById('res-barcode-label').textContent = data.barcode ? `#${data.barcode}` : '';
+      document.getElementById('res-product-name').textContent = data.productName;
+      document.getElementById('res-brand').textContent = data.brand;
+      document.getElementById('res-raw-ingredients').textContent = data.ingredientsText || 'İçindekiler metni bulunamadı.';
+
+      const totalAdditives = data.additives.length;
+      const naturalList = data.naturalIngredients || [];
+      const riskSummary = document.getElementById('res-risk-summary');
+      if (totalAdditives === 0) {
+        riskSummary.innerHTML = `<span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Temiz İçerik (${naturalList.length} Doğal)</span>`;
+      } else {
+        riskSummary.innerHTML = `<span class="inline-flex items-center px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">${totalAdditives} Katkı • ${naturalList.length} Doğal</span>`;
+      }
+
+      // ÖZEL PALM YAĞI / HİDROJENİZE YAĞ UYARI BANNER'I KONTROLÜ
+      const palmBanner = document.getElementById('res-palm-alert-banner');
+      const palmTags = document.getElementById('res-palm-alert-tags');
+      const criticalFats = data.additives.filter(a =>
+        a.isCriticalFat || /palm|hurma yağı|hidrojen|kokolin|trans yağ/i.test(a.displayName)
+      );
+      // Ayrıca doğrudan metinde geçip sözlüğe takılmamış palm/hidrojenize ifadeleri kontrol et
+      const rawFatMatches = (data.ingredientsText || '').match(/(palm\s*yağı|hurma\s*yağı|palm\s*olein|palm\s*stearin|tam\s*hidrojenize[^,.)]*|hidrojene\s*bitkisel\s*yağ|kokolin)/gi) || [];
+
+      if (criticalFats.length > 0 || rawFatMatches.length > 0) {
+        palmBanner.classList.remove('hidden');
+        const uniqueLabels = [...new Set([
+          ...criticalFats.map(f => f.displayName),
+          ...rawFatMatches.map(m => m.trim())
+        ])];
+        palmTags.innerHTML = uniqueLabels.map(lbl =>
+          `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-white text-rose-700 shadow-xs">${lbl}</span>`
+        ).join('');
+      } else {
+        palmBanner.classList.add('hidden');
+        palmTags.innerHTML = '';
+      }
+
+      // 1. BÖLÜM: NUTRI-SCORE (EN ÜSTTE, OPSİYONEL)
+      const nutriGroup = document.getElementById('res-nutri-badge-group');
+      const nutriDesc = document.getElementById('res-nutri-desc');
+      const grades = [
+        { g: 'a', bg: 'bg-emerald-600', text: 'Çok yüksek besin kalitesi (A)' },
+        { g: 'b', bg: 'bg-lime-500', text: 'İyi besin dengesi (B)' },
+        { g: 'c', bg: 'bg-yellow-400 text-slate-900', text: 'Orta düzey besin kalitesi (C)' },
+        { g: 'd', bg: 'bg-orange-500', text: 'Düşük besin kalitesi — ölçülü tüketin (D)' },
+        { g: 'e', bg: 'bg-rose-600', text: 'Zayıf besin dengesi — yüksek şeker/yağ/tuz (E)' }
+      ];
+
+      if (data.nutriScore) {
+        const activeInfo = grades.find(x => x.g === data.nutriScore);
+        nutriDesc.textContent = activeInfo ? activeInfo.text : '100g besin dengesine göre genel puanlama.';
+        nutriGroup.innerHTML = grades.map(item => {
+          const isActive = item.g === data.nutriScore;
+          return `<span class="w-7 h-8 rounded-lg font-extrabold text-xs uppercase flex items-center justify-center transition ${
+            isActive
+              ? `${item.bg} text-white scale-110 shadow-md ring-2 ring-offset-2 ring-slate-900 dark:ring-white dark:ring-offset-slate-900`
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-400 opacity-50'
+          }">${item.g}</span>`;
+        }).join('');
+      } else {
+        nutriDesc.textContent = 'Bu ürün için 100g besin tablosu verisi bulunamadı (Tahmin yapılmadı).';
+        nutriGroup.innerHTML = `<span class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500">Veri Yok</span>`;
+      }
+
+      // 2. BÖLÜM: DOĞAL (YEŞİL BAR) & KATKI KATEGORİ KARTLARI (TIKLANABİLİR AKORDEON)
+      const catListEl = document.getElementById('res-categories-list');
+      catListEl.innerHTML = CATEGORY_META.map((cat) => {
+        // Yeşil "Doğal & Faydalı İçerikler" Kategorisi
+        if (cat.isPositive) {
+          const hasNatural = naturalList.length > 0;
+          const natItemsHtml = hasNatural
+            ? naturalList.map(nat => `
+                <div class="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/60 flex items-start justify-between gap-2.5">
+                  <div>
+                    <div class="text-xs font-bold text-emerald-950 dark:text-emerald-100">${nat.displayName}</div>
+                    <div class="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium mt-0.5">
+                      Faydası: ${nat.benefit}
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white shrink-0">
+                    Doğal
+                  </span>
+                </div>
+              `).join('')
+            : `<p class="text-xs text-slate-500 dark:text-slate-400 py-1">Etikette öne çıkan işlenmemiş doğal bileşen eşleşmesi bulunmadı.</p>`;
+
+          return `
+            <details ${hasNatural ? 'open' : ''} class="group relative rounded-2xl bg-white dark:bg-slate-900 border-2 ${hasNatural ? 'border-emerald-500/80 dark:border-emerald-600/70' : 'border-slate-200/80 dark:border-slate-800'} shadow-sm overflow-hidden">
+              <div class="h-1.5 w-full bg-emerald-600"></div>
+              <summary class="list-none cursor-pointer p-3.5 flex items-center justify-between gap-3 select-none">
+                <div class="flex items-center gap-3">
+                  <span class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-base shrink-0">${cat.icon}</span>
+                  <div>
+                    <div class="text-xs font-bold text-emerald-900 dark:text-emerald-200">${cat.title}</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">${cat.desc}</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${
+                    hasNatural
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                  }">
+                    ${hasNatural ? `${naturalList.length} doğal` : '0 eşleşme'}
+                  </span>
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </div>
+              </summary>
+              <div class="px-3.5 pb-3.5 pt-1 border-t border-emerald-100 dark:border-emerald-900/50 space-y-2">
+                ${natItemsHtml}
+              </div>
+            </details>
+          `;
+        }
+
+        // Katkı & Kimyasal Kategorileri
+        const items = data.additives.filter(a => a.category === cat.id);
+        const hasItems = items.length > 0;
+
+        const itemsHtml = hasItems
+          ? items.map(item => `
+              <div class="p-3 rounded-xl ${item.isCriticalFat ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/70'} border flex items-start justify-between gap-2.5">
+                <div>
+                  <div class="text-xs font-bold ${item.isCriticalFat ? 'text-rose-900 dark:text-rose-200' : 'text-slate-900 dark:text-white'}">${item.displayName}</div>
+                  <div class="text-[11px] ${item.isCriticalFat ? 'text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-400'} font-medium mt-0.5">
+                    Neden var: ${item.reason}
+                  </div>
+                </div>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 shrink-0">
+                  ${item.code}
+                </span>
+              </div>
+            `).join('')
+          : `<p class="text-xs text-slate-500 dark:text-slate-400 py-1">Bu kategoride tespit edilen katkı maddesi bulunmadı.</p>`;
+
+        return `
+          <details ${hasItems ? 'open' : ''} class="group rounded-2xl bg-white dark:bg-slate-900 border ${hasItems ? 'border-amber-300/80 dark:border-amber-700/60' : 'border-slate-200/80 dark:border-slate-800'} shadow-sm overflow-hidden">
+            <div class="h-1 w-full ${hasItems ? (cat.barColor || 'bg-amber-500') : 'bg-slate-200 dark:bg-slate-800'}"></div>
+            <summary class="list-none cursor-pointer p-3.5 flex items-center justify-between gap-3 select-none">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-base shrink-0">${cat.icon}</span>
+                <div>
+                  <div class="text-xs font-bold text-slate-900 dark:text-white">${cat.title}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400">${cat.desc}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${
+                  hasItems
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                }">
+                  ${hasItems ? `${items.length} madde` : 'Temiz'}
+                </span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </div>
+            </summary>
+            <div class="px-3.5 pb-3.5 pt-1 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+              ${itemsHtml}
+            </div>
+          </details>
+        `;
+      }).join('');
+
+      // 3. BÖLÜM (EN ALTTA): AVRUPA İÇERİK LİMİTLERİ VE SINIRLARI (EFSA / AB)
+      const euListEl = document.getElementById('res-eu-limits-list');
+      if (data.additives.length === 0) {
+        euListEl.innerHTML = `
+          <div class="rounded-xl bg-slate-800/70 p-3 text-xs text-emerald-300">
+            Bu üründe özel AB katkı limiti (E-kodu / rafine şurup) gerektiren bir bileşen tespit edilmedi. Doğal gıda bileşenlerinden oluşuyor.
+          </div>
+        `;
+      } else {
+        euListEl.innerHTML = data.additives.map(item => `
+          <div class="rounded-xl bg-slate-800/80 border border-slate-700/80 p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-white">${item.displayName}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                ${item.euStatus}
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              <strong class="text-slate-100">EFSA / AB Sınırı:</strong> ${item.euLimit}
+            </p>
+            <div class="text-[10px] text-amber-300/90 flex items-center gap-1">
+              <span>⚠️ Ambalajda kesin gramaj/mg miktarı belirtilmemiş</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Sonuca yumuşak kaydır
+      container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    /**
+     * ============================================================================
+     * 9. YEREL GEÇMİŞ YÖNETİMİ (LOCALSTORAGE)
+     * ============================================================================
+     */
+    function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveToHistory(analysis) {
+      try {
+        const list = getHistory();
+        // Aynı ürün varsa en üste taşı
+        const filtered = list.filter(item => item.productName !== analysis.productName || item.ingredientsText !== analysis.ingredientsText);
+        filtered.unshift(analysis);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered.slice(0, 30)));
+        updateHistoryUI();
+      } catch {
+        // Depolama doluysa yoksay
+      }
+    }
+
+    function updateHistoryUI() {
+      const list = getHistory();
+      document.getElementById('history-count-badge').textContent = list.length;
+      const container = document.getElementById('history-list');
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Henüz kayıtlı tarama yok</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Barkod okuttuğunuzda veya etiket fotoğrafı çektiğinizde burada listelenir.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((item, idx) => `
+        <div data-history-idx="${idx}" class="history-item-card cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 hover:border-emerald-500 p-3.5 shadow-sm flex items-center justify-between gap-3 transition">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-[10px] text-slate-400">
+              <span>${item.timestamp}</span>
+              <span>•</span>
+              <span>${item.source}</span>
+            </div>
+            <div class="text-xs font-bold text-slate-900 dark:text-white truncate mt-0.5">${item.productName}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${item.additives.length} katkı/işlenmiş madde tespit edildi</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${item.nutriScore ? `<span class="w-6 h-6 rounded-md bg-slate-800 text-white font-bold text-xs flex items-center justify-center uppercase">${item.nutriScore}</span>` : ''}
+            <span class="text-emerald-600 dark:text-emerald-400 text-xs font-semibold">Aç →</span>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.history-item-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const idx = parseInt(card.getAttribute('data-history-idx'), 10);
+          const item = getHistory()[idx];
+          if (item) {
+            switchTab('scan');
+            renderResult(item);
+          }
+        });
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 10. SEKME VE OLAY DİNLEYİCİLERİ (EVENT LISTENERS)
+     * ============================================================================
+     */
+    function switchInputMode(mode) {
+      const btnBarcode = document.getElementById('btn-mode-barcode');
+      const btnPhoto = document.getElementById('btn-mode-photo');
+      const panelBarcode = document.getElementById('panel-barcode');
+      const panelPhoto = document.getElementById('panel-photo');
+
+      if (mode === 'barcode') {
+        btnBarcode.className = 'group relative overflow-hidden rounded-2xl p-4 text-left border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30 transition shadow-sm active:scale-[0.98]';
+        btnPhoto.className = 'group relative overflow-hidden rounded-2xl p-4 text-left border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-500/60 transition shadow-sm active:scale-[0.98]';
+        panelBarcode.classList.remove('hidden');
+        panelPhoto.classList.add('hidden');
+      } else {
+        stopBarcodeCamera();
+        btnPhoto.className = 'group relative overflow-hidden rounded-2xl p-4 text-left border-2 border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/30 transition shadow-sm active:scale-[0.98]';
+        btnBarcode.className = 'group relative overflow-hidden rounded-2xl p-4 text-left border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-emerald-500/60 transition shadow-sm active:scale-[0.98]';
+        panelPhoto.classList.remove('hidden');
+        panelBarcode.classList.add('hidden');
+      }
+    }
+
+    function switchTab(tab) {
+      const viewScan = document.getElementById('view-scan');
+      const viewHistory = document.getElementById('view-history');
+      const navScan = document.getElementById('nav-scan');
+      const navHistory = document.getElementById('nav-history');
+
+      if (tab === 'scan') {
+        viewScan.classList.remove('hidden');
+        viewHistory.classList.add('hidden');
+        navScan.classList.add('text-emerald-600', 'dark:text-emerald-400', 'font-semibold');
+        navScan.classList.remove('text-slate-500', 'dark:text-slate-400', 'font-medium');
+        navHistory.classList.remove('text-emerald-600', 'dark:text-emerald-400', 'font-semibold');
+        navHistory.classList.add('text-slate-500', 'dark:text-slate-400', 'font-medium');
+      } else {
+        stopBarcodeCamera();
+        updateHistoryUI();
+        viewHistory.classList.remove('hidden');
+        viewScan.classList.add('hidden');
+        navHistory.classList.add('text-emerald-600', 'dark:text-emerald-400', 'font-semibold');
+        navHistory.classList.remove('text-slate-500', 'dark:text-slate-400', 'font-medium');
+        navScan.classList.remove('text-emerald-600', 'dark:text-emerald-400', 'font-semibold');
+        navScan.classList.add('text-slate-500', 'dark:text-slate-400', 'font-medium');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Mod geçişleri
+      document.getElementById('btn-mode-barcode').addEventListener('click', () => switchInputMode('barcode'));
+      document.getElementById('btn-mode-photo').addEventListener('click', () => switchInputMode('photo'));
+
+      // Barkod kamera ve manuel form
+      document.getElementById('btn-toggle-barcode-cam').addEventListener('click', toggleBarcodeCamera);
+      document.getElementById('form-manual-barcode').addEventListener('submit', (e) => {
+        e.preventDefault();
+        stopBarcodeCamera();
+        fetchOpenFoodFacts(document.getElementById('input-barcode').value);
+      });
+
+      // Etiket fotoğrafı seçimi (Kamera & Galeri)
+      document.getElementById('input-camera-capture').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleLabelImageUpload(e.target.files[0]);
+      });
+      document.getElementById('input-gallery-upload').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleLabelImageUpload(e.target.files[0]);
+      });
+
+      // Metin temizle ve manuel analiz et
+      document.getElementById('btn-clear-text').addEventListener('click', () => {
+        document.getElementById('textarea-ingredients').value = '';
+        document.getElementById('photo-preview-box').classList.add('hidden');
+      });
+
+      document.getElementById('btn-analyze-text').addEventListener('click', () => {
+        const text = document.getElementById('textarea-ingredients').value.trim();
+        if (!text) {
+          showToast('Lütfen önce etiket fotoğrafı çekin veya içindekiler metnini yazın.', 'warn');
+          return;
+        }
+        const analysis = analyzeIngredientsLocally(text, {
+          productName: 'Etiket Metni Analizi',
+          brand: 'Kullanıcı Girişi',
+          source: 'İçindekiler Metni',
+          nutriScore: null
+        });
+        renderResult(analysis);
+        saveToHistory(analysis);
+      });
+
+      // Demo ürün butonları
+      document.querySelectorAll('.demo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-demo');
+          const demo = DEMO_PRODUCTS[key];
+          if (!demo) return;
+          document.getElementById('textarea-ingredients').value = demo.ingredientsText;
+          const analysis = analyzeIngredientsLocally(demo.ingredientsText, demo);
+          renderResult(analysis);
+          saveToHistory(analysis);
+        });
+      });
+
+      // Alt navigasyon
+      document.getElementById('nav-scan').addEventListener('click', () => switchTab('scan'));
+      document.getElementById('nav-history').addEventListener('click', () => switchTab('history'));
+
+      // Geçmişi temizle
+      document.getElementById('btn-clear-history').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        updateHistoryUI();
+        showToast('Tarama geçmişi temizlendi.', 'info');
+      });
+
+      // iOS kurulum modalı
+      const iosModal = document.getElementById('modal-ios');
+      document.getElementById('btn-ios-help').addEventListener('click', () => iosModal.classList.remove('hidden'));
+      document.getElementById('btn-close-ios-modal').addEventListener('click', () => iosModal.classList.add('hidden'));
+      document.getElementById('btn-ok-ios-modal').addEventListener('click', () => iosModal.classList.add('hidden'));
+
+      updateHistoryUI();
+    });
+  </script>
+</body>
+</html>
