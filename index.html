@@ -20,6 +20,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Tarayıcı İçi Ücretsiz OCR Motoru (API Anahtarı Gerektirmez) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- iOS Safari Uyumlu Ücretsiz Barkod Okuyucu Kütüphanesi (ZXing) -->
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -756,8 +758,11 @@
      * ============================================================================
      */
     const STORAGE_KEY = 'icerik_analiz_history_v1';
+    const CUSTOM_BARCODE_DB_KEY = 'icerik_analiz_custom_barcodes_v1';
     let barcodeStream = null;
     let barcodeScanInterval = null;
+    let zxingReader = null;
+    let lastScannedBarcodeForLearning = '';
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
@@ -792,15 +797,40 @@
 
     /**
      * ============================================================================
-     * 5. BARKOD TARAMA & OPEN FOOD FACTS SORGUSU
+     * 5. BARKOD TARAMA (iOS SAFARİ UYUMLU ZXING + NATIVE) & ÇOKLU VERİTABANI SORGUSU
      * ============================================================================
      */
+    function getCustomBarcodeDB() {
+      try {
+        return JSON.parse(localStorage.getItem(CUSTOM_BARCODE_DB_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveToCustomBarcodeDB(barcode, analysisData) {
+      if (!barcode) return;
+      try {
+        const db = getCustomBarcodeDB();
+        db[barcode] = {
+          productName: analysisData.productName,
+          brand: analysisData.brand,
+          ingredientsText: analysisData.ingredientsText,
+          nutriScore: analysisData.nutriScore,
+          nutrition: analysisData.nutrition
+        };
+        localStorage.setItem(CUSTOM_BARCODE_DB_KEY, JSON.stringify(db));
+      } catch {
+        // Yerel hafıza doluysa yoksay
+      }
+    }
+
     async function toggleBarcodeCamera() {
       const wrapper = document.getElementById('barcode-camera-wrapper');
       const label = document.getElementById('barcode-cam-label');
       const video = document.getElementById('barcode-video');
 
-      if (barcodeStream) {
+      if (barcodeStream || zxingReader) {
         stopBarcodeCamera();
         return;
       }
@@ -811,14 +841,40 @@
           return;
         }
 
+        wrapper.classList.remove('hidden');
+        label.textContent = 'Kamerayı Kapat';
+        document.getElementById('barcode-cam-status').textContent = 'Kamera başlatılıyor... Barkodu çerçeveye yaklaştırın';
+
+        // 1. Öncelik: iOS Safari dahil tüm tarayıcılarda çalışan ZXing motoru
+        if (typeof ZXing !== 'undefined' && ZXing.BrowserMultiFormatReader) {
+          zxingReader = new ZXing.BrowserMultiFormatReader();
+          await zxingReader.decodeFromConstraints(
+            { video: { facingMode: { ideal: 'environment' } }, audio: false },
+            video,
+            (result, err) => {
+              if (result && result.getText) {
+                const code = result.getText().trim();
+                if (code) {
+                  document.getElementById('input-barcode').value = code;
+                  stopBarcodeCamera();
+                  showToast(`Barkod okundu: ${code}`, 'success');
+                  fetchMultiDatabaseProduct(code);
+                }
+              }
+            }
+          );
+          barcodeStream = video.srcObject;
+          document.getElementById('barcode-cam-status').textContent = 'Barkod aranıyor... Çizgileri yatay hizalayın';
+          return;
+        }
+
+        // 2. Yedek: Tarayıcı dahili BarcodeDetector API
         barcodeStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: 'environment' } },
           audio: false
         });
         video.srcObject = barcodeStream;
         await video.play();
-        wrapper.classList.remove('hidden');
-        label.textContent = 'Kamerayı Kapat';
 
         if ('BarcodeDetector' in window) {
           const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'] });
@@ -832,15 +888,15 @@
                   document.getElementById('input-barcode').value = code;
                   stopBarcodeCamera();
                   showToast(`Barkod okundu: ${code}`, 'success');
-                  fetchOpenFoodFacts(code);
+                  fetchMultiDatabaseProduct(code);
                 }
               }
             } catch (err) {
               // Kare okuma hatası yoksayılır
             }
-          }, 450);
+          }, 400);
         } else {
-          document.getElementById('barcode-cam-status').textContent = 'iOS Safari otomatik barkod algılamayı kısıtlıyor; numarayı aşağıya yazabilirsiniz.';
+          document.getElementById('barcode-cam-status').textContent = 'Otomatik barkod kütüphanesi yüklenemedi; numarayı aşağıya yazabilirsiniz.';
         }
       } catch (err) {
         showToast('Kamera izni verilmedi veya kamera açılamadı.', 'error');
@@ -853,73 +909,128 @@
         clearInterval(barcodeScanInterval);
         barcodeScanInterval = null;
       }
+      if (zxingReader) {
+        try {
+          zxingReader.reset();
+        } catch (e) {}
+        zxingReader = null;
+      }
       if (barcodeStream) {
         barcodeStream.getTracks().forEach(track => track.stop());
         barcodeStream = null;
       }
+      const video = document.getElementById('barcode-video');
+      if (video) video.srcObject = null;
       document.getElementById('barcode-camera-wrapper').classList.add('hidden');
       document.getElementById('barcode-cam-label').textContent = 'Kamerayı Aç';
     }
 
-    async function fetchOpenFoodFacts(barcode) {
+    async function fetchMultiDatabaseProduct(barcode) {
       const cleanCode = barcode.replace(/\D/g, '');
       if (!cleanCode) {
         showToast('Lütfen geçerli bir barkod numarası girin.', 'warn');
         return;
       }
 
-      setLoading(true, `${cleanCode} barkodu Open Food Facts veritabanında aranıyor...`);
+      lastScannedBarcodeForLearning = cleanCode;
+
+      // 0. Adım: Önce kullanıcının kendi telefonundaki yerel barkod hafızasına bak
+      const localDb = getCustomBarcodeDB();
+      if (localDb[cleanCode] && localDb[cleanCode].ingredientsText) {
+        const cached = localDb[cleanCode];
+        const analysis = analyzeIngredientsLocally(cached.ingredientsText, {
+          productName: cached.productName || `Kayıtlı Ürün (${cleanCode})`,
+          brand: cached.brand || 'Kendi Tarama Hafızan',
+          barcode: cleanCode,
+          source: 'Cihaz Hafızası (Kayıtlı)',
+          nutriScore: cached.nutriScore || null,
+          nutrition: cached.nutrition || null
+        });
+        renderResult(analysis);
+        saveToHistory(analysis);
+        showToast('Ürün kendi cihaz hafızandan anında getirildi!', 'success');
+        return;
+      }
+
+      setLoading(true, `${cleanCode} barkodu çoklu veritabanında taranıyor...`);
+
+      // Çoklu açık veritabanı kaynakları (API anahtarı gerektirmez)
+      const endpoints = [
+        { name: 'Open Food Facts (TR)', url: `https://tr.openfoodfacts.org/api/v2/product/${cleanCode}.json` },
+        { name: 'Open Food Facts (Global)', url: `https://world.openfoodfacts.org/api/v2/product/${cleanCode}.json` },
+        { name: 'Open Products Facts', url: `https://world.openproductsfacts.org/api/v2/product/${cleanCode}.json` },
+        { name: 'Open Beauty Facts', url: `https://world.openbeautyfacts.org/api/v2/product/${cleanCode}.json` }
+      ];
+
+      let foundProduct = null;
+      let foundSourceName = '';
+      let partialProductName = '';
 
       try {
-        const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${cleanCode}.json`);
-        const data = await res.json();
+        for (const ep of endpoints) {
+          try {
+            const res = await fetch(ep.url);
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (data.status === 1 && data.product) {
+              const p = data.product;
+              const ing = p.ingredients_text_tr || p.ingredients_text || p.ingredients_text_en || '';
+              const pName = p.product_name_tr || p.product_name || '';
+              if (pName && !partialProductName) partialProductName = pName;
 
-        if (data.status === 1 && data.product) {
-          const p = data.product;
+              if (ing.trim().length > 3) {
+                foundProduct = p;
+                foundSourceName = ep.name;
+                break;
+              }
+            }
+          } catch {
+            // Tek bir veritabanı zaman aşımına uğrarsa diğerine geç
+          }
+        }
+
+        if (foundProduct) {
           const ingredientsText =
-            p.ingredients_text_tr ||
-            p.ingredients_text ||
-            p.ingredients_text_en ||
+            foundProduct.ingredients_text_tr ||
+            foundProduct.ingredients_text ||
+            foundProduct.ingredients_text_en ||
             '';
 
-          const productName = p.product_name_tr || p.product_name || `Barkodlu Ürün (${cleanCode})`;
-          const brand = p.brands || 'Bilinmeyen Marka';
-          const nutriScore = p.nutriscore_grade && ['a', 'b', 'c', 'd', 'e'].includes(p.nutriscore_grade.toLowerCase())
-            ? p.nutriscore_grade.toLowerCase()
+          const productName = foundProduct.product_name_tr || foundProduct.product_name || `Barkodlu Ürün (${cleanCode})`;
+          const brand = foundProduct.brands || 'Bilinmeyen Marka';
+          const nutriScore = foundProduct.nutriscore_grade && ['a', 'b', 'c', 'd', 'e'].includes(foundProduct.nutriscore_grade.toLowerCase())
+            ? foundProduct.nutriscore_grade.toLowerCase()
             : null;
 
-          if (!ingredientsText.trim()) {
-            setLoading(false);
-            showToast('Ürün bulundu ancak içindekiler metni eksik. Fotoğraf çekerek analiz edebilirsiniz.', 'warn');
-            switchInputMode('photo');
-            return;
-          }
-
-          const nutriments = p.nutriments ? {
-            energyKcal: p.nutriments['energy-kcal_100g'] ?? null,
-            fat: p.nutriments['fat_100g'] ?? null,
-            saturatedFat: p.nutriments['saturated-fat_100g'] ?? null,
-            sugars: p.nutriments['sugars_100g'] ?? null,
-            salt: p.nutriments['salt_100g'] ?? null,
-            protein: p.nutriments['proteins_100g'] ?? null,
-            fiber: p.nutriments['fiber_100g'] ?? null
+          const nutriments = foundProduct.nutriments ? {
+            energyKcal: foundProduct.nutriments['energy-kcal_100g'] ?? null,
+            fat: foundProduct.nutriments['fat_100g'] ?? null,
+            saturatedFat: foundProduct.nutriments['saturated-fat_100g'] ?? null,
+            sugars: foundProduct.nutriments['sugars_100g'] ?? null,
+            salt: foundProduct.nutriments['salt_100g'] ?? null,
+            protein: foundProduct.nutriments['proteins_100g'] ?? null,
+            fiber: foundProduct.nutriments['fiber_100g'] ?? null
           } : null;
 
           const analysis = analyzeIngredientsLocally(ingredientsText, {
             productName,
             brand,
             barcode: cleanCode,
-            source: 'Barkod (Open Food Facts)',
+            source: `Barkod (${foundSourceName})`,
             nutriScore,
             nutrition: nutriments
           });
 
           setLoading(false);
+          lastScannedBarcodeForLearning = '';
           renderResult(analysis);
           saveToHistory(analysis);
         } else {
           setLoading(false);
-          showToast('Bu barkod veritabanında bulunamadı. İçindekiler fotosunu çekerek analiz edin!', 'warn');
+          const msg = partialProductName
+            ? `"${partialProductName}" bulundu ancak içindekiler metni boş. Etiket fotosu çekin, cihazınıza kaydedelim!`
+            : '4 veritabanında da içindekiler bulunamadı. Etiket fotosu çekin, bu barkodu telefonunuza kaydedelim!';
+          showToast(msg, 'warn');
           switchInputMode('photo');
         }
       } catch (err) {
@@ -1145,14 +1256,20 @@
         const analysis = analyzeIngredientsLocally(
           extractedIngredients,
           {
-            productName: 'Etiket Fotoğrafı Analizi',
+            productName: lastScannedBarcodeForLearning ? `Etiket Analizi (#${lastScannedBarcodeForLearning})` : 'Etiket Fotoğrafı Analizi',
             brand: parsedNutrition ? 'Kamera OCR + Besin Tablosu' : 'Kamera OCR Taraması',
-            barcode: '',
+            barcode: lastScannedBarcodeForLearning || '',
             source: 'Etiket Fotoğrafı',
             nutriScore: calculatedNutriScore,
             nutrition: parsedNutrition
           }
         );
+
+        // Eğer az önce barkodu bulunamayan bir ürün taratıldıysa, bu barkodu kullanıcının kendi cihaz hafızasına öğret
+        if (lastScannedBarcodeForLearning) {
+          saveToCustomBarcodeDB(lastScannedBarcodeForLearning, analysis);
+          lastScannedBarcodeForLearning = '';
+        }
 
         setLoading(false);
         renderResult(analysis);
@@ -1648,7 +1765,7 @@
       document.getElementById('form-manual-barcode').addEventListener('submit', (e) => {
         e.preventDefault();
         stopBarcodeCamera();
-        fetchOpenFoodFacts(document.getElementById('input-barcode').value);
+        fetchMultiDatabaseProduct(document.getElementById('input-barcode').value);
       });
 
       document.getElementById('input-camera-capture').addEventListener('change', (e) => {
