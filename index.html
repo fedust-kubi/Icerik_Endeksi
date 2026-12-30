@@ -592,6 +592,43 @@
         euLimit: 'AB mevzuatına göre endüstriyel trans yağ oranı 100g yağda en fazla 2g ile sınırlandırılmıştır.'
       },
       {
+        code: 'COCONUT-FAT',
+        names: ['hindistan cevizi yağı', 'bitkisel yağ (hindistan cevizi)', 'hindistan cevizi', 'tereyağı', 'sadeyağ', 'ghee', 'kakao yağı'],
+        displayName: 'Yüksek Doğal Doymuş Yağ (Hindistan Cevizi / Tereyağı / Kakao Yağı)',
+        category: 'emulsifiers',
+        fatTier: 'moderate',
+        reason: 'Dolgu kreması ve hamura kıvam ve erime dokusu vermek için',
+        euStatus: "AB'de Gıda Bileşeni (Yüksek Doğal Doymuş Yağ)",
+        euLimit: 'Katkı kodu sınırı yoktur; ancak %50–90 oranında doğal doymuş yağ içerdiğinden EFSA/WHO günlük doymuş yağ limiti (%10 enerji) içinde ölçülü tüketilmelidir.'
+      },
+      {
+        code: 'E422',
+        names: ['e422', 'e 422', 'gliserol', 'gliserin', 'nem verici (gliserol)', 'glycerol'],
+        displayName: 'Gliserol / Gliserin (E422)',
+        category: 'emulsifiers',
+        reason: 'Kek ve unlu mamullerin kurumasını önleyip nem tutmak için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA sayısal ADI sınırı belirlememiştir; iyi üretim uygulamaları (GMP) kapsamında gerektiği kadar kullanılabilir.'
+      },
+      {
+        code: 'E401',
+        names: ['e401', 'e 401', 'sodyum aljinat', 'sodium alginate', 'kıvam artırıcı (sodyum aljinat)'],
+        displayName: 'Sodyum Aljinat (E401)',
+        category: 'emulsifiers',
+        reason: 'Sos ve dolgularda kıvam artırıcı ve jel oluşturucu olarak',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'EFSA sayısal ADI sınırı koymamıştır (GMP). Bebek ve küçük çocuk gıdalarında kategori bazlı sınırlar vardır.'
+      },
+      {
+        code: 'DEXTROSE',
+        names: ['dekstroz', 'dextrose', 'glikoz şurubu', 'mısır şurubu'],
+        displayName: 'Dekstroz / Rafine Basit Şeker',
+        category: 'sweeteners',
+        reason: 'Hızlı tatlılık, esmerleşme ve dolgu kıvamı sağlamak için',
+        euStatus: "AB'de Gıda Bileşeni (Serbest Şeker)",
+        euLimit: 'Katkı kodu sınırı yoktur; WHO/EFSA serbest şeker tüketiminin günlük kalorinin %10’unun altında tutulmasını önerir.'
+      },
+      {
         code: 'E330',
         names: ['e330', 'e 330', 'sitrik asit', 'citric acid'],
         displayName: 'Sitrik Asit (E330)',
@@ -611,7 +648,7 @@
       },
       {
         code: 'AROMA',
-        names: ['aroma verici', 'aroma vericiler', 'doğala özdeş aroma', 'yapay aroma'],
+        names: ['aroma verici', 'aroma vericiler', 'doğala özdeş aroma', 'yapay aroma', 'doğal aroma verici'],
         displayName: 'Aroma Vericiler',
         category: 'other_chem',
         reason: 'Ürüne standart koku ve tat profili kazandırmak için',
@@ -621,11 +658,11 @@
       {
         code: 'E450',
         names: ['e450', 'e 450', 'difosfatlar', 'sodyum asit pirofosfat', 'disodyum difosfat'],
-        displayName: 'Difosfatlar (E450)',
+        displayName: 'Difosfatlar / Sodyum Asit Pirofosfat (E450)',
         category: 'other_chem',
         reason: 'Kabartma ajanı, su tutucu ve stabilizör olarak',
         euStatus: "AB'de İzinli (Grup Fosfat Limitli)",
-        euLimit: 'EFSA Toplam Fosfat Grup ADI: 40 mg/kg vücut ağırlığı/gün (fosfor cinsinden). İşlenmiş ette maks. 5000 mg/kg.'
+        euLimit: 'EFSA Toplam Fosfat Grup ADI: 40 mg/kg vücut ağırlığı/gün (fosfor cinsinden). Unlu mamullerde kategori bazlı sınır uygulanır.'
       },
       {
         code: 'E452',
@@ -647,8 +684,8 @@
       },
       {
         code: 'E500',
-        names: ['e500', 'e 500', 'sodyum karbonat', 'sodyum bikarbonat', 'kabartma tozu'],
-        displayName: 'Sodyum Karbonatlar (E500)',
+        names: ['e500', 'e 500', 'sodyum karbonat', 'sodyum bikarbonat', 'sodyum hidrojen karbonat', 'kabartma tozu'],
+        displayName: 'Sodyum Hidrojen Karbonat (E500)',
         category: 'other_chem',
         reason: 'Hamurun kabarmasını ve asit dengesini sağlamak için',
         euStatus: "AB'de İzinli (Quantum Satis / GMP)",
@@ -662,9 +699,13 @@
     const NATURAL_INGREDIENTS_DB = [
       {
         id: 'NAT-OLIVE',
-        names: ['soğuk sıkım zeytinyağı', 'natürel sızma zeytinyağı', 'zeytinyağı', 'olive oil'],
-        displayName: 'Zeytinyağı (Sağlıklı Tekli Doymamış Yağ)',
-        benefit: 'Kalp dostu polifenol ve sağlıklı yağ kaynağı'
+        names: [
+          'soğuk sıkım zeytinyağı', 'natürel sızma zeytinyağı', 'zeytinyağı', 'olive oil',
+          'ayçiçek yağı', 'bitkisel yağ (ayçiçek)', 'kanola yağı', 'kolza yağı',
+          'fındık yağı', 'avokado yağı', 'ceviz yağı', 'keten tohumu yağı', 'susam yağı'
+        ],
+        displayName: 'Sağlıklı Doymamış Bitkisel Yağ (Zeytin / Ayçiçek / Fındık / Kanola)',
+        benefit: 'Doymuş ve trans yağlara kıyasla kalp dostu tekli/çoklu doymamış yağ profili'
       },
       {
         id: 'NAT-GRAIN',
@@ -1125,44 +1166,28 @@
         return null;
       };
 
-      // 1) Önce yatay tablo satırını yakalamayı dene:
-      // Örn: "1809/432 40 18 2 0 16 2" (Enerji kJ/kcal | Yağ | Doymuş Yağ | Karbonhidrat | Şekerler | Protein | Tuz)
-      const tableRowMatch = clean.match(/(\d{3,4})\s*[\/|]\s*(\d{2,3})\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)/);
-      if (tableRowMatch) {
-        return {
-          energyKcal: parseFloat(tableRowMatch[2]),
-          fat: parseFloat(tableRowMatch[3]),
-          saturatedFat: parseFloat(tableRowMatch[4]),
-          sugars: parseFloat(tableRowMatch[6]),
-          protein: parseFloat(tableRowMatch[7]),
-          salt: parseFloat(tableRowMatch[8]),
-          fiber: null
-        };
-      }
-
-      // 2) Alternatif: Satır bazlı metin eşleştirme
       const energyKcal = extractVal([
-        /(?:enerji|energy)[^0-9]{0,25}(?:\d+\s*kj\s*\/?\s*)?(\d+(?:\.\d+)?)\s*kcal/i,
+        /(?:enerji|energy)[^0-9]{0,25}(?:\d+\s*kj\s*\/?\s*)?(\d+(?:\.\d+)?)\s*(?:kcal)?/i,
         /\d{3,4}\s*\/\s*(\d{2,3})\b/,
         /(\d+(?:\.\d+)?)\s*kcal/i
       ]);
       const fat = extractVal([
-        /(?:yağ|yag|fat)(?!\s*asit)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+        /(?:^|[^şs]\s)(?:yağ|yag|fat)(?:\s*\(g\))?(?!\s*asit)[^0-9]{0,18}(\d+(?:\.\d+)?)/i
       ]);
       const saturatedFat = extractVal([
-        /(?:doymuş\s*yağ|doymus\s*yag|saturated\s*fat)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+        /(?:doymuş\s*yağ|doymus\s*yag|saturated\s*fat)(?:\s*\(g\))?[^0-9]{0,18}(\d+(?:\.\d+)?)/i
       ]);
       const sugars = extractVal([
-        /(?:şekerler|sekerler|şeker|seker|sugars)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+        /(?:şekerler|sekerler|şeker|seker|sugars)(?:\s*\(g\))?[^0-9]{0,18}(\d+(?:\.\d+)?)/i
       ]);
       const salt = extractVal([
-        /(?:tuz|salt)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+        /(?:tuz|salt)(?:\s*\(g\))?[^0-9]{0,18}(\d+(?:\.\d+)?)/i
       ]);
       const protein = extractVal([
-        /(?:protein)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+        /(?:protein)(?:\s*\(g\))?[^0-9]{0,18}(\d+(?:\.\d+)?)/i
       ]);
       const fiber = extractVal([
-        /(?:lif|diyet\s*lifi|fiber|fibre)[^0-9]{0,18}(\d+(?:\.\d+)?)\s*g/i
+        /(?:lif|diyet\s*lifi|fiber|fibre)(?:\s*\(g\))?[^0-9]{0,18}(\d+(?:\.\d+)?)/i
       ]);
 
       const foundCount = [energyKcal, fat, saturatedFat, sugars, salt, protein, fiber].filter(v => v !== null).length;
@@ -1209,7 +1234,7 @@
       const startMatch = normalized.match(/(?:içindekiler|icindekiler|ingredients)\s*[:\-]?\s*(.+)/i);
       let section = startMatch ? startMatch[1] : normalized;
 
-      const stopMatch = section.match(/\b(?:besin\s*değerleri|besin\s*ogeleri|enerji\s*ve\s*besin|nutrition\s*facts|saklama\s*koşulları|saklama\s*kosullari|buzdolabında|serin\s*ve\s*kuru|parti\s*no|tett)\b/i);
+      const stopMatch = section.match(/\b(?:alerjen\s*uyarısı|alerjen\s*uyarisi|besin\s*değerleri|besin\s*ogeleri|enerji\s*ve\s*besin|nutrition\s*facts|saklama\s*koşulları|saklama\s*kosullari|muhafaza\s*koşulları|buzdolabında|serin\s*ve\s*kuru|parti\s*no|tett)\b/i);
       if (stopMatch && stopMatch.index > 12) {
         section = section.slice(0, stopMatch.index).trim();
       }
@@ -1561,11 +1586,30 @@
         const hasItems = items.length > 0;
 
         const itemsHtml = hasItems
-          ? items.map(item => `
-              <div class="p-3 rounded-xl ${item.isCriticalFat ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/70'} border flex items-start justify-between gap-2.5">
+          ? items.map(item => {
+              const isRedFat = Boolean(item.isCriticalFat);
+              const isOrangeFat = item.fatTier === 'moderate';
+              const cardStyle = isRedFat
+                ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800'
+                : isOrangeFat
+                  ? 'bg-orange-50/90 dark:bg-orange-950/35 border-orange-300 dark:border-orange-700'
+                  : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/70';
+              const titleStyle = isRedFat
+                ? 'text-rose-900 dark:text-rose-200'
+                : isOrangeFat
+                  ? 'text-orange-900 dark:text-orange-200'
+                  : 'text-slate-900 dark:text-white';
+              const reasonStyle = isRedFat
+                ? 'text-rose-700 dark:text-rose-300'
+                : isOrangeFat
+                  ? 'text-orange-700 dark:text-orange-300'
+                  : 'text-amber-700 dark:text-amber-400';
+
+              return `
+              <div class="p-3 rounded-xl ${cardStyle} border flex items-start justify-between gap-2.5">
                 <div>
-                  <div class="text-xs font-bold ${item.isCriticalFat ? 'text-rose-900 dark:text-rose-200' : 'text-slate-900 dark:text-white'}">${item.displayName}</div>
-                  <div class="text-[11px] ${item.isCriticalFat ? 'text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-400'} font-medium mt-0.5">
+                  <div class="text-xs font-bold ${titleStyle}">${item.displayName}</div>
+                  <div class="text-[11px] ${reasonStyle} font-medium mt-0.5">
                     Neden var: ${item.reason}
                   </div>
                 </div>
@@ -1573,7 +1617,8 @@
                   ${item.code}
                 </span>
               </div>
-            `).join('')
+            `;
+            }).join('')
           : `<p class="text-xs text-slate-500 dark:text-slate-400 py-1">Bu kategoride tespit edilen katkı maddesi bulunmadı.</p>`;
 
         return `
