@@ -321,26 +321,30 @@
             Okunan Tam İçindekiler Listesini Gör
           </summary>
           <p id="res-raw-ingredients" class="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed border-t border-slate-100 dark:border-slate-800 pt-2">
-            -
+            ...
           </p>
         </details>
 
-        <!-- 3. SIRA (EN ALTTA): AVRUPA İÇERİK LİMİTLERİ VE SINIRLARI (EFSA / AB) -->
-        <div class="rounded-2xl bg-slate-900 dark:bg-slate-900 text-slate-100 border border-slate-800 p-4 shadow-md space-y-3">
+        <!-- 3. SIRA (EN ALTTA): BESİN DEĞERLERİ & YETİŞKİN GÜNLÜK İHTİYAÇ KARŞILAMA ORANI -->
+        <div id="res-daily-intake-card" class="rounded-2xl bg-slate-900 dark:bg-slate-900 text-slate-100 border border-slate-800 p-4 shadow-md space-y-3.5">
           <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
             <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">3. Mevzuat &amp; Güvenlik Referansı</span>
-              <h3 class="text-sm font-bold text-white mt-0.5">Avrupa İçerik Limitleri ve Sınırları (EFSA / AB)</h3>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">3. Yetişkin Günlük Referans Alım (RA) Analizi</span>
+              <h3 class="text-sm font-bold text-white mt-0.5">Günlük İhtiyacın Ne Kadarını Karşılıyor?</h3>
             </div>
-            <span class="text-[10px] px-2 py-1 rounded-lg bg-slate-800 text-slate-300 shrink-0">EU 1333/2008</span>
+            <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-xl border border-slate-700 shrink-0">
+              <label for="input-package-amount" class="text-[10px] text-slate-400">Paket:</label>
+              <input id="input-package-amount" type="number" min="1" max="5000" value="100" class="w-12 bg-transparent text-right text-xs font-extrabold text-emerald-400 focus:outline-none" />
+              <span id="package-unit-label" class="text-[10px] font-semibold text-slate-300">g/ml</span>
+            </div>
           </div>
 
-          <div id="res-eu-limits-list" class="space-y-2.5">
-            <!-- Tespit edilen maddelerin AB limit kartları -->
+          <div id="res-daily-intake-list" class="space-y-2.5">
+            <!-- Dinamik günlük ihtiyaç barları buraya basılacak -->
           </div>
 
           <p class="text-[11px] text-slate-400 leading-relaxed pt-1 border-t border-slate-800/80">
-            Not: ADI (Kabul Edilebilir Günlük Alım), vücut ağırlığı başına (mg/kg/gün) ömür boyu güvenle alınabilecek üst sınırı ifade eder. Etiketlerde gramaj yazmadığı için kesin ürün içi miktar belirtilemez.
+            Referans: Ortalama sağlıklı bir yetişkinin günlük enerji (2000 kcal) ve besin alım değerleri (50g Protein, 70g Yağ, 20g Doymuş Yağ, 260g Karbonhidrat, 90g Şeker, 6g Tuz) baz alınmıştır.
           </p>
         </div>
 
@@ -572,6 +576,15 @@
         euLimit: 'EFSA sayısal ADI sınırı yoktur (GMP). Bebek formüllerinde en fazla 1000 mg/L sınırı vardır.'
       },
       {
+        code: 'E460-E466',
+        names: ['selüloz', 'seluloz', 'selüloz gam', 'seluloz gam', 'karboksimetil selüloz', 'mikrokristalin selüloz', 'cellulose', 'cellulose gum', 'e460', 'e466'],
+        displayName: 'Selüloz & Selüloz Gam (E460 / E466)',
+        category: 'emulsifiers',
+        reason: 'İçeceklerde protein ve kakaonun dibe çökmesini önleyip kıvamı sabitlemek için',
+        euStatus: "AB'de İzinli (Quantum Satis / GMP)",
+        euLimit: 'Bitkisel lif türevidir; EFSA sayısal ADI sınırı belirlememiştir.'
+      },
+      {
         code: 'PALM',
         names: ['palm yağı', 'hurma yağı', 'palm olein', 'palm stearin', 'bitkisel yağ (palm)'],
         displayName: 'Palm Yağı (Rafine Bitkisel Yağ)',
@@ -745,9 +758,19 @@
       },
       {
         id: 'NAT-PROTEIN',
-        names: ['dana eti', 'sığır eti', 'kuzu eti', 'tavuk göğsü', 'hindi eti', 'balık', 'somon', 'yumurta', 'pastörize süt', 'tam yağlı süt', 'yoğurt'],
-        displayName: 'Doğal Hayvansal Protein Kaynağı (Et / Süt / Yumurta)',
-        benefit: 'Tam aminoasit profili, B12 vitamini ve demir sağlar'
+        names: [
+          'dana eti', 'sığır eti', 'kuzu eti', 'tavuk göğsü', 'hindi eti', 'balık', 'somon', 'yumurta',
+          'pastörize süt', 'tam yağlı süt', 'yağsız inek sütü', 'yagsiz inek sutu', 'inek sütü', 'inek sutu',
+          'yağsız süt', 'laktozsuz süt', 'süt proteini', 'sut proteini', 'kazein', 'whey', 'peynir altı suyu', 'yoğurt'
+        ],
+        displayName: 'Doğal Hayvansal Protein & Süt Kaynağı (Süt / Whey / Kazein / Et)',
+        benefit: 'Yüksek biyoyararlanımlı tam aminoasit profili, kalsiyum ve B12 vitamini sağlar'
+      },
+      {
+        id: 'NAT-ENZYME-COCOA',
+        names: ['laktaz enzimi', 'laktaz', 'lactase enzyme', 'kakao', 'cocoa'],
+        displayName: 'Doğal Kakao & Laktaz Enzimi',
+        benefit: 'Kakao doğal polifenol içerir; laktaz enzimi laktozu parçalayarak sindirimi kolaylaştırır'
       }
     ];
 
@@ -1189,11 +1212,17 @@
       const fiber = extractVal([
         /(?:lif|diyet\s*lifi|fiber|fibre)(?:\s*\(g\))?[^0-9]{0,18}(\d+(?:\.\d+)?)/i
       ]);
+      const carbs = extractVal([
+        /(?:karbonhidrat|carbohydrate)(?:\s*\(g\))?[^0-9]{0,18}(\d+(?:\.\d+)?)/i
+      ]);
+      const packageMatch = rawText.match(/(?:net\s*[:\-]?\s*|1\s*şişe\s*\(|1\s*adet\s*\()(\d{2,4})\s*(ml|g|gr)\b/i);
+      const packageSize = packageMatch ? parseInt(packageMatch[1], 10) : null;
+      const packageUnit = packageMatch ? packageMatch[2].toLowerCase() : 'g/ml';
 
-      const foundCount = [energyKcal, fat, saturatedFat, sugars, salt, protein, fiber].filter(v => v !== null).length;
+      const foundCount = [energyKcal, fat, saturatedFat, sugars, salt, protein, fiber, carbs].filter(v => v !== null).length;
       if (foundCount === 0) return null;
 
-      return { energyKcal, fat, saturatedFat, sugars, salt, protein, fiber };
+      return { energyKcal, fat, saturatedFat, sugars, salt, protein, fiber, carbs, packageSize, packageUnit };
     }
 
     function calculateNutriScoreFromNutrition(nut) {
@@ -1323,7 +1352,7 @@
         .replace(/ç/g, 'c')
         .replace(/rn/g, 'm')
         // Parantez içindeki E-kodlarının etrafını aç ve 0/1 OCR karışıklıklarını (O, D, Q -> 0 | I, l, |, !, ], [ -> 1) düzelt
-        .replace(/[\(\[\{]?\be[\s-]?([0-9oidql|!\[\]]{3,4})([a-z]?)(?=[\)\]\},\.\s;:]|$)/gi, (_, digits, suffix) => {
+        .replace(/[\(\[\{]?\be([0-9oidql|!\[\]]{3,4})([a-z]?)(?=[\)\]\},\.\s;:]|$)/gi, (_, digits, suffix) => {
           const fixedDigits = digits
             .replace(/[odq]/gi, '0')
             .replace(/[il|!\[\]]/gi, '1');
@@ -1369,10 +1398,12 @@
         }
       }
 
-      // 2. Sözlükte olmayan ama metinde geçen genel E-kodlarını yakala (E100 - E1520)
-      const eCodeRegex = /\be[\s-]?([1-9][0-9]{2,3}[a-z]?)\b/gi;
+      // 2. Sözlükte olmayan ama metinde geçen gerçek E-kodlarını yakala (E100 - E1520, "400 ml e" gibi gürültüleri hariç tut)
+      const eCodeRegex = /(?:^|[\s\(\[,;:])e([1-9][0-9]{2,3}[a-d]?)(?=$|[\s\)\],;:\.])/gi;
       let match;
       while ((match = eCodeRegex.exec(normalized)) !== null) {
+        const numPart = parseInt(match[1], 10);
+        if (numPart < 100 || numPart > 1520) continue;
         const rawCode = 'E' + match[1].toUpperCase();
         if (!seenCodes.has(rawCode) && !seenCodes.has(rawCode.slice(0, 4))) {
           seenCodes.add(rawCode);
@@ -1536,19 +1567,22 @@
         if (cat.isPositive) {
           const hasNatural = naturalList.length > 0;
           const natItemsHtml = hasNatural
-            ? naturalList.map(nat => `
-                <div class="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/60 flex items-start justify-between gap-2.5">
+            ? naturalList.map(nat => {
+                const isHealthyFat = nat.id === 'NAT-OLIVE';
+                return `
+                <div class="p-3.5 rounded-xl ${isHealthyFat ? 'bg-emerald-600 text-white border-2 border-emerald-400 shadow-sm' : 'bg-emerald-50/90 dark:bg-emerald-950/45 border border-emerald-300/80 dark:border-emerald-700/70'} flex items-start justify-between gap-2.5">
                   <div>
-                    <div class="text-xs font-bold text-emerald-950 dark:text-emerald-100">${nat.displayName}</div>
-                    <div class="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium mt-0.5">
+                    <div class="text-xs font-extrabold ${isHealthyFat ? 'text-white' : 'text-emerald-950 dark:text-emerald-100'}">${nat.displayName}</div>
+                    <div class="text-[11px] ${isHealthyFat ? 'text-emerald-50' : 'text-emerald-700 dark:text-emerald-400'} font-medium mt-0.5">
                       Faydası: ${nat.benefit}
                     </div>
                   </div>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white shrink-0">
-                    Doğal
+                  <span class="text-[10px] font-extrabold px-2.5 py-1 rounded-lg ${isHealthyFat ? 'bg-white text-emerald-700' : 'bg-emerald-600 text-white'} shrink-0">
+                    ${isHealthyFat ? 'İyi Yağ ✓' : 'Doğal'}
                   </span>
                 </div>
-              `).join('')
+              `;
+              }).join('')
             : `<p class="text-xs text-slate-500 dark:text-slate-400 py-1">Etikette öne çıkan işlenmemiş doğal bileşen eşleşmesi bulunmadı.</p>`;
 
           return `
@@ -1590,31 +1624,34 @@
               const isRedFat = Boolean(item.isCriticalFat);
               const isOrangeFat = item.fatTier === 'moderate';
               const cardStyle = isRedFat
-                ? 'bg-rose-50/90 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800'
+                ? 'bg-rose-600 text-white border-2 border-rose-400 shadow-md'
                 : isOrangeFat
-                  ? 'bg-orange-50/90 dark:bg-orange-950/35 border-orange-300 dark:border-orange-700'
+                  ? 'bg-orange-500 text-white border-2 border-orange-300 shadow-md'
                   : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200/70 dark:border-slate-700/70';
-              const titleStyle = isRedFat
-                ? 'text-rose-900 dark:text-rose-200'
-                : isOrangeFat
-                  ? 'text-orange-900 dark:text-orange-200'
-                  : 'text-slate-900 dark:text-white';
+              const titleStyle = (isRedFat || isOrangeFat)
+                ? 'text-white font-extrabold'
+                : 'text-slate-900 dark:text-white font-bold';
               const reasonStyle = isRedFat
-                ? 'text-rose-700 dark:text-rose-300'
+                ? 'text-rose-100'
                 : isOrangeFat
-                  ? 'text-orange-700 dark:text-orange-300'
+                  ? 'text-orange-50'
                   : 'text-amber-700 dark:text-amber-400';
+              const badgeStyle = isRedFat
+                ? 'bg-white text-rose-700 font-extrabold border-white'
+                : isOrangeFat
+                  ? 'bg-white text-orange-700 font-extrabold border-white'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 font-mono';
 
               return `
-              <div class="p-3 rounded-xl ${cardStyle} border flex items-start justify-between gap-2.5">
+              <div class="p-3.5 rounded-xl ${cardStyle} border flex items-start justify-between gap-2.5">
                 <div>
-                  <div class="text-xs font-bold ${titleStyle}">${item.displayName}</div>
+                  <div class="text-xs ${titleStyle}">${item.displayName}</div>
                   <div class="text-[11px] ${reasonStyle} font-medium mt-0.5">
                     Neden var: ${item.reason}
                   </div>
                 </div>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-500 shrink-0">
-                  ${item.code}
+                <span class="text-[10px] px-2.5 py-1 rounded-lg border ${badgeStyle} shrink-0">
+                  ${isRedFat ? 'KRİTİK YAĞ' : isOrangeFat ? 'DOYMUŞ YAĞ' : item.code}
                 </span>
               </div>
             `;
@@ -1622,8 +1659,8 @@
           : `<p class="text-xs text-slate-500 dark:text-slate-400 py-1">Bu kategoride tespit edilen katkı maddesi bulunmadı.</p>`;
 
         return `
-          <details ${hasItems ? 'open' : ''} class="group rounded-2xl bg-white dark:bg-slate-900 border ${hasItems ? 'border-amber-300/80 dark:border-amber-700/60' : 'border-slate-200/80 dark:border-slate-800'} shadow-sm overflow-hidden">
-            <div class="h-1 w-full ${hasItems ? (cat.barColor || 'bg-amber-500') : 'bg-slate-200 dark:bg-slate-800'}"></div>
+          <details ${hasItems ? 'open' : ''} class="group relative rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="h-1 w-full ${hasItems ? cat.barColor : 'bg-slate-200 dark:bg-slate-800'}"></div>
             <summary class="list-none cursor-pointer p-3.5 flex items-center justify-between gap-3 select-none">
               <div class="flex items-center gap-3">
                 <span class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-base shrink-0">${cat.icon}</span>
@@ -1636,9 +1673,9 @@
                 <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${
                   hasItems
                     ? 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                    : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
                 }">
-                  ${hasItems ? `${items.length} madde` : 'Temiz'}
+                  ${hasItems ? `${items.length} bulundu` : 'Temiz'}
                 </span>
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="6 9 12 15 18 9"/>
@@ -1652,34 +1689,78 @@
         `;
       }).join('');
 
-      // 3. BÖLÜM (EN ALTTA): AVRUPA İÇERİK LİMİTLERİ VE SINIRLARI (EFSA / AB)
-      const euListEl = document.getElementById('res-eu-limits-list');
-      if (data.additives.length === 0) {
-        euListEl.innerHTML = `
-          <div class="rounded-xl bg-slate-800/70 p-3 text-xs text-emerald-300">
-            Bu üründe özel AB katkı limiti (E-kodu / rafine şurup) gerektiren bir bileşen tespit edilmedi. Doğal gıda bileşenlerinden oluşuyor.
-          </div>
-        `;
-      } else {
-        euListEl.innerHTML = data.additives.map(item => `
-          <div class="rounded-xl bg-slate-800/80 border border-slate-700/80 p-3 space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-white">${item.displayName}</span>
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                ${item.euStatus}
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-300 leading-relaxed">
-              <strong class="text-slate-100">EFSA / AB Sınırı:</strong> ${item.euLimit}
-            </p>
-            <div class="text-[10px] text-amber-300/90 flex items-center gap-1">
-              <span>⚠️ Ambalajda kesin gramaj/mg miktarı belirtilmemiş</span>
-            </div>
-          </div>
-        `).join('');
-      }
+      // 3. BÖLÜM (EN ALTTA): BESİN DEĞERLERİ & YETİŞKİN GÜNLÜK İHTİYAÇ KARŞILAMA ORANI
+      renderDailyIntakeSection(data.nutrition);
 
       container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    let currentNutritionForIntake = null;
+
+    function renderDailyIntakeSection(nutrition) {
+      currentNutritionForIntake = nutrition;
+      const listEl = document.getElementById('res-daily-intake-list');
+      const amountInput = document.getElementById('input-package-amount');
+      const unitLabel = document.getElementById('package-unit-label');
+
+      if (!nutrition) {
+        listEl.innerHTML = `
+          <div class="rounded-xl bg-slate-800/70 p-3 text-xs text-slate-300">
+            Bu üründe 100g/100ml besin değerleri tablosu okunamadığı için günlük ihtiyaç yüzdesi hesaplanamadı.
+          </div>
+        `;
+        return;
+      }
+
+      if (nutrition.packageSize && !amountInput.dataset.userEdited) {
+        amountInput.value = nutrition.packageSize;
+        unitLabel.textContent = nutrition.packageUnit || 'g/ml';
+      }
+
+      const pkgAmount = Math.max(1, parseFloat(amountInput.value) || 100);
+      const multiplier = pkgAmount / 100;
+
+      // Yetişkin Günlük Referans Değerleri (EFSA / Türk Gıda Kodeksi RA)
+      const refItems = [
+        { label: 'Enerji', per100: nutrition.energyKcal, dailyRef: 2000, unit: 'kcal', barColor: 'bg-sky-500' },
+        { label: 'Protein', per100: nutrition.protein, dailyRef: 50, unit: 'g', barColor: 'bg-emerald-500' },
+        { label: 'Karbonhidrat', per100: nutrition.carbs, dailyRef: 260, unit: 'g', barColor: 'bg-indigo-400' },
+        { label: 'Şeker', per100: nutrition.sugars, dailyRef: 90, unit: 'g', barColor: 'bg-amber-500', isLimit: true },
+        { label: 'Toplam Yağ', per100: nutrition.fat, dailyRef: 70, unit: 'g', barColor: 'bg-orange-400', isLimit: true },
+        { label: 'Doymuş Yağ', per100: nutrition.saturatedFat, dailyRef: 20, unit: 'g', barColor: 'bg-rose-500', isLimit: true },
+        { label: 'Tuz', per100: nutrition.salt, dailyRef: 6, unit: 'g', barColor: 'bg-rose-500', isLimit: true }
+      ].filter(x => x.per100 !== null && x.per100 !== undefined);
+
+      if (refItems.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-400">Hesaplanabilir besin öğesi bulunamadı.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = refItems.map(item => {
+        const totalInPkg = +(item.per100 * multiplier).toFixed(1);
+        const pct = Math.round((totalInPkg / item.dailyRef) * 100);
+        const barWidth = Math.min(100, pct);
+        const highWarning = item.isLimit && pct >= 35;
+
+        return `
+          <div class="rounded-xl bg-slate-800/80 border ${highWarning ? 'border-rose-500/60' : 'border-slate-700/80'} p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-white">${item.label}</span>
+              <span class="text-slate-300">
+                <strong class="text-white">${totalInPkg} ${item.unit}</strong> / ${item.dailyRef} ${item.unit}
+                <span class="ml-1.5 px-2 py-0.5 rounded-md font-extrabold text-[11px] ${highWarning ? 'bg-rose-500/30 text-rose-200' : 'bg-emerald-500/20 text-emerald-300'}">%${pct}</span>
+              </span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-700 overflow-hidden">
+              <div class="h-full ${highWarning ? 'bg-rose-500' : item.barColor} rounded-full transition-all duration-300" style="width: ${barWidth}%"></div>
+            </div>
+            <div class="text-[10px] text-slate-400 flex justify-between">
+              <span>100 g/ml'de: ${item.per100} ${item.unit}</span>
+              <span>${pkgAmount} ${unitLabel.textContent} tüketimde günlük ${item.isLimit ? 'üst sınırın' : 'ihtiyacın'} %${pct}'i</span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     /**
@@ -1867,9 +1948,15 @@
       document.getElementById('btn-close-ios-modal').addEventListener('click', () => iosModal.classList.add('hidden'));
       document.getElementById('btn-ok-ios-modal').addEventListener('click', () => iosModal.classList.add('hidden'));
 
+      document.getElementById('input-package-amount').addEventListener('input', (e) => {
+        e.target.dataset.userEdited = 'true';
+        if (currentNutritionForIntake) {
+          renderDailyIntakeSection(currentNutritionForIntake);
+        }
+      });
+
       updateHistoryUI();
     });
   </script>
 </body>
 </html>
- 
